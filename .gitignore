@@ -1,0 +1,10 @@
+.env
+resources/datasets/
+resources/models/
+node_modules/
+__pycache__/
+venv/
+*.h5
+*.keras
+*.faiss
+kaggle.json
