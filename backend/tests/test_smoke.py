@@ -198,15 +198,8 @@ def test_module_mock_endpoints(client):
     assert roles_res.status_code == 200
     assert len(roles_res.get_json()) >= 1
 
-    # Modules 1 (Resume ATS) and 4 (Job Recommender) are now real and tested in test_resume.py / test_jobs.py.
-
-    sg_res = client.post(
-        "/api/skillgap/analyze",
-        headers=headers,
-        json={"resume_id": "res_mock_001", "target_role_soc": "15-1252.00", "weeks": 4},
-    )
-    assert sg_res.status_code == 200
-    assert len(sg_res.get_json()["roadmap"]) == 4
+    # Modules 1 (Resume ATS), 3 (Skill Gap), and 4 (Job Recommender) are now real and tested in their dedicated suites.
+    # Remaining mock endpoints (Module 2 interview, Module 5 CRS, Mentor) are checked below.
 
     int_start = client.post(
         "/api/interview/start",

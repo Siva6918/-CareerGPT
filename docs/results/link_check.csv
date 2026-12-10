@@ -1,0 +1,113 @@
+skill,resource_id,title,provider,url,ok,status,note
+HTML,html_mdn,HTML: HyperText Markup Language,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Web/HTML,True,200,https://developer.mozilla.org/en-US/docs/Web/HTML
+HTML,html_fcc,Responsive Web Design,freeCodeCamp,https://www.freecodecamp.org/learn/2022/responsive-web-design/,True,200,https://www.freecodecamp.org/learn/2022/responsive-web-design
+CSS,css_mdn,CSS: Cascading Style Sheets,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Web/CSS,True,200,https://developer.mozilla.org/en-US/docs/Web/CSS
+CSS,css_w3,CSS Tutorial,W3Schools,https://www.w3schools.com/css/,True,200,https://www.w3schools.com/css/
+JavaScript,js_mdn,JavaScript Guide,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Web/JavaScript,True,200,https://developer.mozilla.org/en-US/docs/Web/JavaScript
+JavaScript,js_info,The Modern JavaScript Tutorial,javascript.info,https://javascript.info/,True,200,https://javascript.info/
+TypeScript,ts_docs,TypeScript Handbook,TypeScript,https://www.typescriptlang.org/docs/,True,200,https://www.typescriptlang.org/docs/
+TypeScript,ts_roadmap,TypeScript Roadmap,roadmap.sh,https://roadmap.sh/typescript,True,200,https://roadmap.sh/typescript
+React,react_docs,React Official Documentation,React,https://react.dev/learn,True,200,https://react.dev/learn
+React,react_roadmap,React Developer Roadmap,roadmap.sh,https://roadmap.sh/react,True,200,https://roadmap.sh/react
+Node.js,node_docs,Node.js Documentation,Node.js,https://nodejs.org/en/learn/getting-started/introduction-to-nodejs,True,200,https://nodejs.org/learn/getting-started/introduction-to-nodejs
+Node.js,node_roadmap,Node.js Roadmap,roadmap.sh,https://roadmap.sh/nodejs,True,200,https://roadmap.sh/nodejs
+Express.js,express_docs,Express.js Guide,Express,https://expressjs.com/en/starter/installing.html,True,200,https://expressjs.com/en/starter/installing/
+Express.js,express_mdn,Express/Node Introduction,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Learn/Server-side/Express_Nodejs,True,200,https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/Express_Nodejs
+Next.js,next_docs,Next.js Learn,Next.js,https://nextjs.org/learn,True,200,https://nextjs.org/learn
+Next.js,next_ref,Next.js Docs,Next.js,https://nextjs.org/docs,True,200,https://nextjs.org/docs
+Tailwind CSS,tw_docs,Tailwind CSS Documentation,Tailwind CSS,https://tailwindcss.com/docs,True,200,https://tailwindcss.com/docs/installation/using-vite
+Angular,ng_docs,Angular Tutorials,Angular,https://angular.dev/tutorials,True,200,https://angular.dev/tutorials
+Angular,ng_roadmap,Angular Roadmap,roadmap.sh,https://roadmap.sh/angular,True,200,https://roadmap.sh/angular
+Vue.js,vue_docs,Vue.js Guide,Vue.js,https://vuejs.org/guide/introduction.html,True,200,https://vuejs.org/guide/introduction.html
+Vue.js,vue_roadmap,Vue Roadmap,roadmap.sh,https://roadmap.sh/vue,True,200,https://roadmap.sh/vue
+Python,py_docs,The Python Tutorial,Python.org,https://docs.python.org/3/tutorial/,True,200,https://docs.python.org/3/tutorial/
+Python,py_cs50,CS50's Introduction to Programming with Python,Harvard CS50,https://cs50.harvard.edu/python/,True,200,https://cs50.harvard.edu/python/
+Flask,flask_docs,Flask Documentation,Pallets,https://flask.palletsprojects.com/,True,200,https://flask.palletsprojects.com/en/stable/
+Django,django_docs,Django Documentation,Django,https://docs.djangoproject.com/en/stable/intro/tutorial01/,True,200,https://docs.djangoproject.com/en/6.1/intro/tutorial01/
+FastAPI,fastapi_docs,FastAPI Tutorial,FastAPI,https://fastapi.tiangolo.com/tutorial/,True,200,https://fastapi.tiangolo.com/tutorial/
+Java,java_docs,Dev.java Learn,Oracle,https://dev.java/learn/,True,200,https://dev.java/learn/
+Java,java_roadmap,Java Roadmap,roadmap.sh,https://roadmap.sh/java,True,200,https://roadmap.sh/java
+Spring Boot,spring_docs,Spring Boot Guides,Spring,https://spring.io/guides,True,200,https://spring.io/guides/
+Spring Boot,spring_roadmap,Spring Boot Roadmap,roadmap.sh,https://roadmap.sh/spring-boot,True,200,https://roadmap.sh/spring-boot
+C,c_cs50,CS50x Introduction to Computer Science,Harvard CS50,https://cs50.harvard.edu/x/,True,200,https://cs50.harvard.edu/x/
+C,c_w3,C Tutorial,W3Schools,https://www.w3schools.com/c/,True,200,https://www.w3schools.com/c/
+C++,cpp_ref,Learn C++,learncpp.com,https://www.learncpp.com/,True,200,https://www.learncpp.com/
+C++,cpp_roadmap,C++ Roadmap,roadmap.sh,https://roadmap.sh/cpp,True,200,https://roadmap.sh/cpp
+C#,cs_docs,C# Documentation,Microsoft Learn,https://learn.microsoft.com/en-us/dotnet/csharp/,True,200,https://learn.microsoft.com/en-us/dotnet/csharp/
+Go,go_tour,A Tour of Go,Go.dev,https://go.dev/tour/,True,200,https://go.dev/tour/
+Go,go_roadmap,Go Roadmap,roadmap.sh,https://roadmap.sh/golang,True,200,https://roadmap.sh/golang
+Kotlin,kt_docs,Kotlin Documentation,JetBrains,https://kotlinlang.org/docs/home.html,True,200,https://kotlinlang.org/docs/home.html
+Swift,swift_docs,The Swift Programming Language,Swift.org,https://docs.swift.org/swift-book/,True,200,https://docs.swift.org/swift-book/
+R,r_docs,R for Data Science (2e),r4ds,https://r4ds.hadley.nz/,True,200,https://r4ds.hadley.nz/
+Scala,scala_docs,Scala 3 Book,Scala-lang,https://docs.scala-lang.org/scala3/book/introduction.html,True,200,https://docs.scala-lang.org/scala3/book/introduction.html
+Bash,bash_gnu,GNU Bash Manual,GNU,https://www.gnu.org/software/bash/manual/,True,200,https://www.gnu.org/software/bash/manual/
+SQL,sql_w3,SQL Tutorial,W3Schools,https://www.w3schools.com/sql/,True,200,https://www.w3schools.com/sql/
+SQL,sql_roadmap,SQL Roadmap,roadmap.sh,https://roadmap.sh/sql,True,200,https://roadmap.sh/sql
+PostgreSQL,pg_docs,PostgreSQL Tutorial,PostgreSQL,https://www.postgresql.org/docs/current/tutorial.html,True,200,https://www.postgresql.org/docs/current/tutorial.html
+PostgreSQL,pg_roadmap,PostgreSQL DBA Roadmap,roadmap.sh,https://roadmap.sh/postgresql-dba,True,200,https://roadmap.sh/postgresql-dba
+MySQL,mysql_docs,MySQL Tutorial,W3Schools,https://www.w3schools.com/mysql/,True,200,https://www.w3schools.com/mysql/
+NoSQL,nosql_mongo,NoSQL Databases Explained,MongoDB,https://www.mongodb.com/resources/basics/databases/nosql-explained,True,200,https://www.mongodb.com/resources/basics/databases/nosql-explained
+MongoDB,mongo_docs,MongoDB Manual,MongoDB,https://www.mongodb.com/docs/manual/,True,200,https://www.mongodb.com/docs/manual/
+MongoDB,mongo_roadmap,MongoDB Roadmap,roadmap.sh,https://roadmap.sh/mongodb,True,200,https://roadmap.sh/mongodb
+Redis,redis_docs,Redis Documentation,Redis,https://redis.io/docs/latest/,True,200,https://redis.io/docs/latest/
+Redis,redis_roadmap,Redis Roadmap,roadmap.sh,https://roadmap.sh/redis,True,200,https://roadmap.sh/redis
+Snowflake,sf_docs,Snowflake Documentation,Snowflake,https://docs.snowflake.com/,True,200,https://docs.snowflake.com/en/
+REST API,rest_mdn,HTTP & REST Overview,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Web/HTTP,True,200,https://developer.mozilla.org/en-US/docs/Web/HTTP
+REST API,rest_roadmap,API Design Roadmap,roadmap.sh,https://roadmap.sh/api-design,True,200,https://roadmap.sh/api-design
+GraphQL,gql_docs,GraphQL Introduction,GraphQL.org,https://graphql.org/learn/,True,200,https://graphql.org/learn/
+GraphQL,gql_roadmap,GraphQL Roadmap,roadmap.sh,https://roadmap.sh/graphql,True,200,https://roadmap.sh/graphql
+Git,git_book,Pro Git Book,Git,https://git-scm.com/book/en/v2,True,200,https://git-scm.com/book/en/v2
+Git,git_roadmap,Git & GitHub Roadmap,roadmap.sh,https://roadmap.sh/git-github,True,200,https://roadmap.sh/git-github
+GitHub,gh_docs,GitHub Docs,GitHub,https://docs.github.com/en/get-started,True,200,https://docs.github.com/en/get-started
+GitLab,gl_docs,GitLab CI/CD Docs,GitLab,https://docs.gitlab.com/ee/ci/,True,200,https://docs.gitlab.com/ci/
+Docker,docker_docs,Docker Get Started,Docker,https://docs.docker.com/get-started/,True,200,https://docs.docker.com/learn/
+Docker,docker_roadmap,Docker Roadmap,roadmap.sh,https://roadmap.sh/docker,True,200,https://roadmap.sh/docker
+Kubernetes,k8s_docs,Kubernetes Basics,Kubernetes,https://kubernetes.io/docs/tutorials/kubernetes-basics/,True,200,https://kubernetes.io/docs/tutorials/kubernetes-basics/
+Kubernetes,k8s_roadmap,Kubernetes Roadmap,roadmap.sh,https://roadmap.sh/kubernetes,True,200,https://roadmap.sh/kubernetes
+AWS,aws_docs,AWS Getting Started,AWS,https://aws.amazon.com/getting-started/,True,200,https://aws.amazon.com/getting-started/
+AWS,aws_roadmap,AWS Roadmap,roadmap.sh,https://roadmap.sh/aws,True,200,https://roadmap.sh/aws
+Microsoft Azure,az_docs,Azure Fundamentals,Microsoft Learn,https://learn.microsoft.com/en-us/training/azure/,True,200,https://learn.microsoft.com/en-us/training/azure/
+Google Cloud,gcp_docs,Google Cloud Documentation,Google Cloud,https://cloud.google.com/docs,True,200,https://docs.cloud.google.com/docs
+CI/CD,cicd_gh,GitHub Actions Quickstart,GitHub,https://docs.github.com/en/actions/quickstart,True,200,https://docs.github.com/en/actions/get-started/quickstart
+CI/CD,cicd_roadmap,DevOps Roadmap,roadmap.sh,https://roadmap.sh/devops,True,200,https://roadmap.sh/devops
+Jenkins,jenkins_docs,Jenkins User Documentation,Jenkins,https://www.jenkins.io/doc/,True,200,https://www.jenkins.io/doc/
+Terraform,tf_docs,Terraform Tutorials,HashiCorp,https://developer.hashicorp.com/terraform/tutorials,True,200,https://developer.hashicorp.com/terraform/tutorials
+Terraform,tf_roadmap,Terraform Roadmap,roadmap.sh,https://roadmap.sh/terraform,True,200,https://roadmap.sh/terraform
+Ansible,ans_docs,Ansible Documentation,Ansible,https://docs.ansible.com/,True,200,https://docs.ansible.com/
+Linux,linux_roadmap,Linux Roadmap,roadmap.sh,https://roadmap.sh/linux,True,200,https://roadmap.sh/linux
+Linux,linux_journey,Linux Journey,Linux Journey,https://linuxjourney.com/,True,200,https://labex.io/linuxjourney
+Nginx,nginx_docs,Nginx Beginner's Guide,NGINX,https://nginx.org/en/docs/beginners_guide.html,True,200,https://nginx.org/en/docs/beginners_guide.html
+Machine Learning,ml_crash,Machine Learning Crash Course,Google,https://developers.google.com/machine-learning/crash-course,True,200,https://developers.google.com/machine-learning/crash-course
+Machine Learning,ml_sk,scikit-learn User Guide,scikit-learn,https://scikit-learn.org/stable/user_guide.html,True,200,https://scikit-learn.org/stable/user_guide.html
+PyTorch,pt_docs,PyTorch Tutorials,PyTorch,https://pytorch.org/tutorials/,True,200,https://docs.pytorch.org/tutorials/
+TensorFlow,tf_keras,TensorFlow Keras Tutorials,TensorFlow,https://www.tensorflow.org/tutorials,True,200,https://www.tensorflow.org/tutorials?auto_signin=false
+Scikit-Learn,sk_docs,scikit-learn Getting Started,scikit-learn,https://scikit-learn.org/stable/getting_started.html,True,200,https://scikit-learn.org/stable/getting_started.html
+Pandas,pd_docs,Pandas 10 Minutes & User Guide,Pandas,https://pandas.pydata.org/docs/user_guide/10min.html,True,200,https://pandas.pydata.org/docs/user_guide/10min.html
+NumPy,np_docs,NumPy Quickstart,NumPy,https://numpy.org/doc/stable/user/quickstart.html,True,200,https://numpy.org/doc/stable/user/quickstart.html
+Keras,keras_docs,Keras Developer Guides,Keras,https://keras.io/guides/,True,200,https://keras.io/guides/
+Power BI,pbi_docs,Power BI Learning Path,Microsoft Learn,https://learn.microsoft.com/en-us/training/powerplatform/power-bi,True,200,https://learn.microsoft.com/en-us/training/powerplatform/power-bi
+Tableau,tab_docs,Tableau Get Started Tutorial,Tableau,https://help.tableau.com/current/guides/get-started-tutorial/en-us/get-started-tutorial-home.htm,True,200,https://help.tableau.com/current/guides/get-started-tutorial/en-us/get-started-tutorial-home.htm
+Spark,spark_docs,Apache Spark Quick Start,Apache Spark,https://spark.apache.org/docs/latest/quick-start.html,True,200,https://spark.apache.org/docs/latest/quick-start.html
+Airflow,af_docs,Apache Airflow Tutorial,Apache Airflow,https://airflow.apache.org/docs/apache-airflow/stable/tutorial/index.html,True,200,https://airflow.apache.org/docs/apache-airflow/stable/tutorial/index.html
+Selenium,sel_docs,Selenium Documentation,Selenium,https://www.selenium.dev/documentation/,True,200,https://www.selenium.dev/documentation/
+Playwright,pw_docs,Playwright Getting Started,Playwright,https://playwright.dev/docs/intro,True,200,https://playwright.dev/docs/intro
+Cypress,cyp_docs,Cypress Documentation,Cypress,https://docs.cypress.io/,True,200,https://docs.cypress.io/
+Pytest,pytest_docs,pytest Documentation,pytest,https://docs.pytest.org/en/stable/getting-started.html,True,200,https://docs.pytest.org/en/stable/getting-started.html
+Jest,jest_docs,Jest Getting Started,Jest,https://jestjs.io/docs/getting-started,True,200,https://jestjs.io/docs/getting-started
+React Native,rn_docs,React Native Basics,React Native,https://reactnative.dev/docs/getting-started,True,200,https://reactnative.dev/docs/getting-started
+Flutter,fl_docs,Flutter Documentation,Flutter,https://docs.flutter.dev/get-started/learn-more,True,200,https://docs.flutter.dev/learn
+Firebase,fb_docs,Firebase Documentation,Firebase,https://firebase.google.com/docs,True,200,https://firebase.google.com/docs
+Splunk,sp_docs,Splunk Documentation,Splunk,https://docs.splunk.com/,True,200,https://docs.splunk.com/Documentation
+Cybersecurity,sec_owasp,OWASP Top Ten,OWASP,https://owasp.org/www-project-top-ten/,True,200,https://owasp.org/projects/top-ten
+Cybersecurity,sec_roadmap,Cyber Security Roadmap,roadmap.sh,https://roadmap.sh/cyber-security,True,200,https://roadmap.sh/cyber-security
+Data Structures,dsa_roadmap,DSA Roadmap,roadmap.sh,https://roadmap.sh/datastructures-and-algorithms,True,200,https://roadmap.sh/datastructures-and-algorithms
+Algorithms,algo_vis,VisuAlgo,VisuAlgo,https://visualgo.net/en,True,200,https://visualgo.net/en
+System Design,sd_primer,System Design Primer,GitHub,https://github.com/donnemartin/system-design-primer,True,200,https://github.com/donnemartin/system-design-primer
+System Design,sd_roadmap,System Design Roadmap,roadmap.sh,https://roadmap.sh/system-design,True,200,https://roadmap.sh/system-design
+OOP,oop_mdn,Object-Oriented Programming Concepts,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Objects/Object-oriented_programming,True,200,https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Advanced_JavaScript_objects/Object-oriented_programming
+Operating Systems,os_ostep,Operating Systems: Three Easy Pieces,OSTEP,https://pages.cs.wisc.edu/~remzi/OSTEP/,True,200,https://pages.cs.wisc.edu/~remzi/OSTEP/
+Computer Networks,cn_mdn,How the Web Works & HTTP,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/How_the_Web_works,True,200,https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works
+DBMS,dbms_pg,Database Transactions & Concurrency,PostgreSQL,https://www.postgresql.org/docs/current/mvcc.html,True,200,https://www.postgresql.org/docs/current/mvcc.html
+OAuth & JWT,jwt_intro,JWT Introduction,jwt.io,https://jwt.io/introduction,True,200,https://www.jwt.io/introduction
+WebSockets,ws_mdn,The WebSocket API,MDN Web Docs,https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API,True,200,https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
+Unit Testing,ut_roadmap,QA & Testing Roadmap,roadmap.sh,https://roadmap.sh/qa,True,200,https://roadmap.sh/qa

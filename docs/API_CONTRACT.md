@@ -197,33 +197,39 @@ Protected (per-user `saved_jobs` collection). `POST` body `{ "job_id": "string" 
 
 ---
 
-## 5. Module 3 — Skill Gap & Roadmap
+## 5. Module 3 — Skill Gap & Roadmap (Real Implementation)
 
 ### `POST /api/skillgap/analyze`
-Protected.
-- **Body**: `{ "resume_id": "string", "target_role_soc": "string", "weeks": 4 }` (`weeks` optional, default `4`, range `1..12`)
+Protected. Rate-limited to `20` requests/min/user.
+- **Body**: `{ "resume_id": "string?", "target": "track:full-stack | 15-1252.00 | job:<id>", "weeks": 4, "hours_per_week": 10, "self_ratings": { "React": 1 }? }` (`weeks` `2..8`, `hours_per_week` `3..30`, ratings `0..3`)
 - **Response `200`**:
 ```json
 {
-  "mock": true,
-  "covered_skills": ["Python", "React", "SQL", "Git"],
-  "missing_skills": [
-    { "name": "System Design Basics", "importance": 4.5 },
-    { "name": "Docker & Containers", "importance": 4.1 }
-  ],
-  "gap_ratio": 0.32,
-  "roadmap": [
-    {
-      "week": 1,
-      "focus": "Containerization & Environment Parity",
-      "tasks": ["Dockerize Flask + React app", "Write multi-stage Dockerfile"],
-      "resources": [
-        { "title": "Docker Getting Started", "url": "https://docs.docker.com/get-started/" }
-      ]
-    }
-  ]
+  "analysis_id": "sg_...",
+  "roadmap_id": "rm_...",
+  "target": "track:full-stack",
+  "target_label": "Full Stack Developer",
+  "covered_skills": [{ "name": "javascript", "display_name": "JavaScript", "evidence": "Resume (Skills)", "self_rating": 2 }],
+  "missing_skills": [{ "name": "react", "display_name": "React", "category": "framework", "weight": 0.52, "demand_pct": 52, "est_hours": 22, "prerequisites": ["JavaScript"], "self_rating": 0, "credit": 0.0, "priority": 0.52 }],
+  "gap_ratio": 0.78,
+  "coverage_pct": 22,
+  "roadmap": { "roadmap_id": "rm_...", "weeks_count": 4, "hours_per_week": 10, "weeks": [], "leftover_note": "...", "progress_pct": 0, "done_count": 0, "total_tasks": 8 },
+  "left_over": [],
+  "mode": "template"
 }
 ```
+
+### `GET /api/skillgap/latest`
+Protected. Returns the user's latest saved Skill Gap analysis & roadmap, or `{ "analysis": null }`.
+
+### `PATCH /api/skillgap/roadmap/:id/tasks/:task_id`
+Protected (owner-only). Body `{ "done": true }`. Updates task completion and `users.latest_scores.roadmap_progress`.
+
+### `POST /api/skillgap/skills/learned`
+Protected. Body `{ "skill": "React" }`. Adds skill to `portfolios.skills` tagged `"self-reported"` (no duplicates) and recomputes `gap_ratio`.
+
+### `POST /api/skillgap/roadmap/:id/regenerate`
+Protected (owner-only). Body `{ "weeks": 6?, "hours_per_week": 12? }`. Rebuilds roadmap for the stored analysis.
 
 ---
 
