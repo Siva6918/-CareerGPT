@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { UI_CONFIG } from "../config/ui";
 
 /*
@@ -8,11 +8,27 @@ import { UI_CONFIG } from "../config/ui";
  */
 export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
   const canvasRef = useRef(null);
+  const [debugInfo, setDebugInfo] = useState({
+    show: false,
+    reducedMotion: false,
+    activeCount: 0,
+    lastPos: "—",
+  });
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const showDebug = params.get("ripple-debug") === "1";
+    const reducedMotion = Boolean(
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+    );
+
+    if (import.meta.env.DEV) {
+      console.info(`[PondRipple] mounted | enabled=${enabled} | prefers-reduced-motion=${reducedMotion}`);
+    }
+
+    setDebugInfo((prev) => ({ ...prev, show: showDebug, reducedMotion }));
+
     if (!enabled) return undefined;
-    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (motionQuery?.matches) return undefined;
 
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
@@ -35,68 +51,107 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
     resize();
 
     const ripples = [];
-    const MAX_RIPPLES = 20;
+    const MAX_RIPPLES = 24;
+    const DURATION_MS = 1300;
     let lastMoveTime = 0;
     let lastX = -999;
     let lastY = -999;
     let rafId = null;
 
-    const spawnRipple = (x, y, { maxRadius = 64, lineWidth = 1.6, alpha = 0.45 } = {}) => {
+    const spawnRipple = (x, y, maxRadius = 140) => {
       if (ripples.length >= MAX_RIPPLES) {
         ripples.shift();
       }
       ripples.push({
         x,
         y,
-        radius: 6,
+        start: performance.now(),
         maxRadius,
-        lineWidth,
-        alpha,
-        speed: maxRadius > 80 ? 1.85 : 1.35,
       });
     };
 
     const onPointerMove = (e) => {
       if (e.pointerType === "touch") return;
       const now = performance.now();
-      if (now - lastMoveTime < 80) return;
+      if (now - lastMoveTime < 50) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
-      if (dx * dx + dy * dy < 24 * 24) return;
+      if (dx * dx + dy * dy < 16 * 16) return;
       lastMoveTime = now;
       lastX = e.clientX;
       lastY = e.clientY;
-      spawnRipple(e.clientX, e.clientY, { maxRadius: 56, lineWidth: 1.4, alpha: 0.35 });
+      spawnRipple(e.clientX, e.clientY, 140);
+      if (showDebug) {
+        setDebugInfo((prev) => ({
+          ...prev,
+          lastPos: `${Math.round(e.clientX)}, ${Math.round(e.clientY)}`,
+        }));
+      }
     };
 
     const onPointerDown = (e) => {
-      spawnRipple(e.clientX, e.clientY, { maxRadius: 96, lineWidth: 2.0, alpha: 0.55 });
+      lastX = e.clientX;
+      lastY = e.clientY;
+      spawnRipple(e.clientX, e.clientY, 220);
       setTimeout(() => {
-        spawnRipple(e.clientX, e.clientY, { maxRadius: 120, lineWidth: 1.3, alpha: 0.35 });
-      }, 90);
+        spawnRipple(e.clientX, e.clientY, 220);
+      }, 95);
+      if (showDebug) {
+        setDebugInfo((prev) => ({
+          ...prev,
+          lastPos: `${Math.round(e.clientX)}, ${Math.round(e.clientY)} (click)`,
+        }));
+      }
     };
 
-    const render = () => {
+    let lastDebugSync = 0;
+    const render = (now) => {
       if (document.hidden) {
         rafId = null;
         return;
       }
       ctx.clearRect(0, 0, width, height);
+
       for (let i = ripples.length - 1; i >= 0; i -= 1) {
         const r = ripples[i];
-        r.radius += r.speed;
-        const progress = r.radius / r.maxRadius;
-        if (progress >= 1) {
+        const elapsed = now - r.start;
+        const t = elapsed / DURATION_MS;
+        if (t >= 1) {
           ripples.splice(i, 1);
           continue;
         }
-        const currentAlpha = r.alpha * (1 - progress);
+        // Ease-out cubic
+        const eased = 1 - Math.pow(1 - t, 3);
+        const baseAlpha = 0.55 * (1 - t);
+
+        // Faint radial glow at center
+        const glowRadius = Math.max(12, r.maxRadius * 0.35 * eased);
+        const grad = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, glowRadius);
+        grad.addColorStop(0, `rgba(34, 197, 255, ${(baseAlpha * 0.28).toFixed(3)})`);
+        grad.addColorStop(1, "rgba(34, 197, 255, 0)");
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(34, 197, 255, ${currentAlpha.toFixed(3)})`;
-        ctx.lineWidth = r.lineWidth * (1 - progress * 0.4);
-        ctx.stroke();
+        ctx.arc(r.x, r.y, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3 concentric rings
+        const ringFactors = [1.0, 0.72, 0.45];
+        for (let k = 0; k < ringFactors.length; k += 1) {
+          const rad = Math.max(4, r.maxRadius * eased * ringFactors[k]);
+          const ringAlpha = baseAlpha * (1 - k * 0.22);
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(34, 197, 255, ${ringAlpha.toFixed(3)})`;
+          ctx.lineWidth = k === 0 ? 2 : 1.5;
+          ctx.stroke();
+        }
       }
+
+      if (showDebug && now - lastDebugSync > 120) {
+        lastDebugSync = now;
+        setDebugInfo((prev) => ({ ...prev, activeCount: ripples.length }));
+      }
+
       rafId = requestAnimationFrame(render);
     };
 
@@ -121,13 +176,31 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
     };
   }, [enabled]);
 
-  if (!enabled) return null;
-
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30"
-    />
+    <>
+      {enabled && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            pointerEvents: "none",
+            mixBlendMode: "screen",
+          }}
+        />
+      )}
+      {debugInfo.show && (
+        <div
+          className="fixed bottom-3 right-3 z-[10000] rounded-[10px] border border-[var(--border)] bg-surface/95 px-3 py-2 font-mono text-xs text-text shadow-lg"
+        >
+          <div>ripple: {enabled ? "on" : "off"}</div>
+          <div>reduced-motion: {String(debugInfo.reducedMotion)}</div>
+          <div>active: {debugInfo.activeCount}</div>
+          <div>pos: {debugInfo.lastPos}</div>
+        </div>
+      )}
+    </>
   );
 }

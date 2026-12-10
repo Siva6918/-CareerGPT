@@ -27,40 +27,127 @@
     font-weight: 400;
   }
 
+  /* Global readable form controls (fixes invisible dark-on-dark & autofill text) */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    color: var(--text);
+    caret-color: var(--primary-bright);
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+
+  input:disabled,
+  textarea:disabled,
+  select:disabled,
+  input[readonly],
+  textarea[readonly] {
+    opacity: 0.65;
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  input[aria-invalid="true"],
+  textarea[aria-invalid="true"],
+  select[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary-bright);
+  }
+
+  input[type="file"]::file-selector-button {
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin-right: 12px;
+    cursor: pointer;
+  }
+
+  /* Override Chrome/Edge autofill yellow/white background and dark text */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+    -webkit-box-shadow: 0 0 0 1000px var(--surface-2) inset;
+    caret-color: var(--primary-bright);
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
   *:focus-visible {
     outline: 2px solid var(--primary-bright);
     outline-offset: 2px;
   }
 }
 
-.glass-card {
-  background: linear-gradient(155deg, rgba(11, 23, 64, 0.86), rgba(18, 35, 94, 0.65));
+.surface-card {
+  background-color: var(--surface);
   border: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 32px rgba(3, 8, 25, 0.55), inset 0 1px 0 rgba(34, 197, 255, 0.08);
+  border-radius: 18px;
+}
+
+.glass-card {
+  background-color: rgba(11, 23, 64, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 18px;
 }
 
 .btn-primary {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-bright) 100%);
   color: #050b1f;
-  letter-spacing: 0.04em;
-  transition: transform 0.15s ease, box-shadow 0.2s ease;
+  border-radius: 10px;
+  letter-spacing: 0.03em;
+  transition: transform 0.16s ease, box-shadow 0.18s ease;
 }
 
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 22px rgba(34, 197, 255, 0.45);
+  box-shadow: 0 0 20px rgba(34, 197, 255, 0.35);
 }
 
 .btn-secondary {
-  background: rgba(11, 23, 64, 0.7);
+  background-color: var(--surface);
   border: 1px solid var(--border);
+  border-radius: 10px;
   color: var(--text);
-  letter-spacing: 0.03em;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  letter-spacing: 0.02em;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .btn-secondary:hover {
   border-color: var(--primary-bright);
-  background: rgba(18, 35, 94, 0.85);
+  background-color: var(--surface-2);
+}
+
+@media print {
+  header,
+  aside,
+  nav,
+  .no-print,
+  canvas {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
 }

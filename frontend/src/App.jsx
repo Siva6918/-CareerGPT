@@ -14,13 +14,17 @@ import LoginPage from "./pages/LoginPage";
 import MentorPage from "./pages/MentorPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import ProfilePage from "./pages/ProfilePage";
+import PublicProfilePage from "./pages/PublicProfilePage";
 import RegisterPage from "./pages/RegisterPage";
 import ResumePage from "./pages/ResumePage";
 import SkillGapPage from "./pages/SkillGapPage";
 import StyleguidePage from "./pages/StyleguidePage";
 
 export default function App() {
-  const [rippleEnabled, setRippleEnabled] = useState(UI_CONFIG.enableRipple);
+  const [rippleEnabled, setRippleEnabled] = useState(() => {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    return reduced ? false : UI_CONFIG.enableRipple;
+  });
   const toggleRipple = () => setRippleEnabled((v) => !v);
 
   return (
@@ -34,6 +38,7 @@ export default function App() {
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/u/:username" element={<PublicProfilePage />} />
           {import.meta.env.DEV && <Route path="/dev/styleguide" element={<StyleguidePage />} />}
 
           <Route element={<ProtectedRoute requireOnboarding={false} />}>

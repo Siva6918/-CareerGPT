@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { extractApiError } from "../api/client";
 import { fetchCrs } from "../api/crs";
 import { fetchMentorNext } from "../api/mentor";
+import Term from "../components/Term";
 import { useAuth } from "../context/AuthContext";
 
 const MODULE_LINKS = [
@@ -53,7 +54,7 @@ export default function DashboardPage() {
         {/* CRS Ring Gauge */}
         <div className="glass-card flex flex-col items-center justify-center rounded-2xl p-6 lg:col-span-4">
           <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">
-            Career Readiness Score
+            <Term name="CRS">Career Readiness Score</Term>
           </p>
           <div className="relative my-4 flex items-center justify-center">
             <svg className="h-36 w-36 -rotate-90" viewBox="0 0 128 128">
@@ -120,7 +121,7 @@ export default function DashboardPage() {
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="space-y-2">
               <span className="font-mono text-xs uppercase tracking-wider text-gold">
-                Mentor Agent · Weakest area: {mentor.weakest_dimension}
+                <Term name="Mentor agent">Mentor Agent</Term> · Weakest area: {mentor.weakest_dimension}
               </span>
               <div className="relative rounded-2xl border border-primary-bright/40 bg-surface-2/70 p-4 font-hand text-xl text-text">
                 “{mentor.message}”
