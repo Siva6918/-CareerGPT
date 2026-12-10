@@ -19,4 +19,10 @@ Benchmarked on `300` Kaggle resumes (`150` `INFORMATION-TECHNOLOGY` vs `150` unr
 - **Held-out Mean ATS Score (v2, Tech-Only `skill_coverage`, 20-skill cap)**:
   - `15-1252.00` (*Software Developers*): IT **`21.73`** vs Unrelated **`9.41`** | ROC-AUC: `ats_score = 0.8887`, `skill_coverage = 0.5806`, `semantic_match = 0.8812`, `section_completeness = 0.5196`, `format_quality = 0.4352` (up from v1 `ats_score = 0.8736`, `skill_coverage = 0.4872`).
   - `15-1254.00` (*Web Developers*): IT **`21.62`** vs Unrelated **`8.35`** | ROC-AUC: `ats_score = 0.9089`, `skill_coverage = 0.6948`, `semantic_match = 0.8993`.
-- **Limitation:** This validates that the proxy separates IT resumes from unrelated resumes; it does not prove that it predicts hiring outcomes.
+- **Held-out Mean ATS Score (v3, Market-Derived Career Tracks, `track_requirements.json`)**:
+  - `skill_coverage` in track mode = $\sum \text{share}_{\text{matched}} / \sum \text{share}_{\text{required}}$ using the top 20 canonical skills ($\ge 8\%$ document frequency across the track's 2023–24 LinkedIn postings sample).
+  - `track:full-stack` (*Full Stack Developer*, 697 postings): IT **`15.52`** vs Unrelated **`6.63`** | ROC-AUC: `ats_score = 0.8178`, `skill_coverage = 0.7414`, `semantic_match = 0.7924`.
+  - `track:sde` (*Software Engineer / SDE*, 1731 postings): IT **`23.87`** vs Unrelated **`8.16`** | ROC-AUC: `ats_score = 0.9126`, `skill_coverage = 0.7539`, `semantic_match = 0.9062`.
+  - `track:backend` (*Backend Developer*, 1819 postings): IT **`28.08`** vs Unrelated **`10.15`** | ROC-AUC: `ats_score = 0.9051`, `skill_coverage = 0.7764`, `semantic_match = 0.9040`.
+  - `track:data-analyst` (*Data Analyst*, 702 postings): IT **`28.28`** vs Unrelated **`12.95`** | ROC-AUC: `ats_score = 0.8296`, `skill_coverage = 0.6842`, `semantic_match = 0.8172`.
+- **Limitation:** This validates that the proxy separates IT resumes from unrelated resumes; it does not prove that it predicts hiring outcomes, and the track demand shares reflect a 2023–24 LinkedIn postings sample.

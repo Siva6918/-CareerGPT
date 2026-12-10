@@ -350,8 +350,98 @@ def test_mern_good_vs_weak_full_stack(client):
     assert r_good.status_code == 200 and r_weak.status_code == 200
     good_score = r_good.get_json()["ats_score"]
     weak_score = r_weak.get_json()["ats_score"]
-    print(f"MERN vs Full Stack Developer -> good={good_score}/100, weak={weak_score}/100")
+    print(f"MERN vs Full Stack Developer (JD) -> good={good_score}/100, weak={weak_score}/100")
     assert good_score - weak_score >= 30
+
+
+def test_mern_good_vs_weak_full_stack_track(client):
+    h = _auth_headers(client, "merntrack@example.edu")
+    mern_good_lines = [
+        "Rohan Verma | rohan.verma@example.edu | github.com/rohan-mern | linkedin.com/in/rohan-verma",
+        "Education",
+        "B.Tech Computer Science, 2022 - 2026, CGPA 8.5",
+        "Skills",
+        "MongoDB, Express.js, React, Node.js, JavaScript, TypeScript, HTML, CSS, REST API, Git, Docker, SQL, AWS, Python",
+        "Projects",
+        "- Built full-stack MERN e-commerce platform handling 600+ daily users with 40% faster API response",
+        "- Implemented JWT auth, MongoDB aggregation pipelines, and React hooks across 14 screens",
+        "Experience",
+        "- Developed Node.js microservices and automated Jest tests reducing production bugs by 30%",
+    ]
+    mern_weak_lines = [
+        "Resume of Arjun",
+        "Worked on college mini project using computers and websites.",
+        "Helped with some coding.",
+    ]
+    r_good = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "track:full-stack", "file": (io.BytesIO(_make_pdf_bytes(mern_good_lines)), "mern_good_t.pdf")},
+        content_type="multipart/form-data",
+    )
+    r_weak = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "track:full-stack", "file": (io.BytesIO(_make_pdf_bytes(mern_weak_lines)), "mern_weak_t.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert r_good.status_code == 200 and r_weak.status_code == 200
+    g = r_good.get_json()
+    w = r_weak.get_json()
+    assert g["target_mode"] == "track"
+    assert g["target_n_postings"] and g["target_n_postings"] > 0
+    print(f"MERN vs Full Stack Track (track:full-stack) -> good={g['ats_score']}/100, weak={w['ats_score']}/100")
+    assert g["ats_score"] - w["ats_score"] >= 30
+
+
+def test_skills_hygiene_computer_science_and_display_names():
+    from modules.skills.mapper import get_display_name, get_skills_mapper
+
+    text = (
+        "B.Tech Computer Science and Engineering. "
+        "Handled System Monitoring, Team Management, and Communication Skills. "
+        "Tech: CSS, AWS, Node.js, C++, Python."
+    )
+    extracted = get_skills_mapper().extract_skills(text)
+    found_low = {s.lower() for s in extracted}
+    found_disp = {get_display_name(s) for s in extracted}
+    for bad in ("science", "monitoring", "management", "communication"):
+        assert bad not in found_low, f"Stoplisted generic word '{bad}' should not be extracted"
+    for good_disp in ("CSS", "AWS", "Node.js", "C++", "Python"):
+        assert good_disp in found_disp, f"Expected tech skill '{good_disp}' in {found_disp}"
+
+    assert get_display_name("css") == "CSS"
+    assert get_display_name("cascading style sheets css") == "CSS"
+    assert get_display_name("aws") == "AWS"
+    assert get_display_name("amazon web services") == "AWS"
+    assert get_display_name("ios") == "iOS"
+    assert get_display_name("bitbucket") == "Bitbucket"
+    assert get_display_name("node.js") == "Node.js"
+
+
+def test_role_search_tracks_and_queries(client):
+    h = _auth_headers(client, "rolesearch@example.edu")
+    for q, expected_first in [
+        ("mern stack developer", "track:full-stack"),
+        ("sde", "track:sde"),
+        ("data analyst", "track:data-analyst"),
+    ]:
+        r = client.get(f"/api/roles?q={q}", headers=h)
+        assert r.status_code == 200
+        roles = r.get_json()
+        assert isinstance(roles, list) and len(roles) >= 1
+        assert roles[0]["soc_code"] == expected_first
+        assert roles[0]["kind"] == "track"
+
+    r_py = client.get("/api/roles?q=python", headers=h)
+    assert r_py.status_code == 200
+    py_roles = r_py.get_json()
+    assert len(py_roles) >= 1
+    assert any(role["is_tech"] for role in py_roles)
+
+    r_none = client.get("/api/roles?q=zzzznotarole", headers=h)
+    assert r_none.status_code == 200
+    assert r_none.get_json() == []
 
 
 @pytest.mark.skipif(not is_tesseract_available(), reason="Tesseract OCR not installed on host")

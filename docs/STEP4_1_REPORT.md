@@ -35,11 +35,21 @@
   - **v2 (`15-1252.00` Software Developers)**: IT mean `21.73` vs Unrelated `9.41` | ROC-AUC: `ats_score = 0.8887`, `skill_coverage = 0.5806`, `semantic_match = 0.8812`, `section_completeness = 0.5196`, `format_quality = 0.4352`.
   - **v2 (`15-1254.00` Web Developers)**: IT mean `21.62` vs Unrelated `8.35` | ROC-AUC: `ats_score = 0.9089`, `skill_coverage = 0.6948`, `semantic_match = 0.8993`, `section_completeness = 0.5196`, `format_quality = 0.4352`.
   - *Honest note:* `skill_coverage` on Software Developers (`0.5806`) remains modest because O*NET `hot_tech` within each category is still ordered alphabetically (`Apache*`/`Amazon*` first) and Kaggle's `INFORMATION-TECHNOLOGY` category contains many IT support/admin resumes rather than software engineering resumes.
+- **v3 Career Tracks, Skills Hygiene & Role Search (`feature/step4-1-tracks`)**:
+  - Built `backend/modules/resume/tracks.py` + `resources/models/track_requirements.json` for 10 curated Career Tracks from `jobs_meta.parquet` + `postings.csv` (2023–24 sample, top 20 canonical skills with $\ge 8\%$ document frequency). Default target mode set to `"track"` in `config.py`.
+  - **Skills Hygiene (`backend/modules/skills/mapper.py`)**: Added `DISPLAY_NAME_OVERRIDES` (`CSS`, `AWS`, `iOS`, `Bitbucket`, `Node.js`, etc.) and `GENERIC_SINGLE_WORD_STOPLIST` (`science`, `monitoring`, `management`, `communication`, etc.) so `"Computer Science"` no longer extracts `"Science"`.
+  - **Role Search (`backend/modules/roles/routes.py`)**: Returns curated Career Tracks first (`kind: "track"`), then O*NET occupations (`kind: "onet"`), matching titles/aliases/alt_titles with MiniLM semantic fallback and tech-first sorting.
+  - **v3 Held-out Validation (`validate_ats.py`, same 50/50 split, seed `42`, unchanged weights)**:
+    - `track:full-stack` (697 postings): IT `15.52` vs Unrelated `6.63` | ROC-AUC: `ats_score = 0.8178`, `skill_coverage = 0.7414`, `semantic_match = 0.7924`.
+    - `track:sde` (1731 postings): IT `23.87` vs Unrelated `8.16` | ROC-AUC: `ats_score = 0.9126`, `skill_coverage = 0.7539`, `semantic_match = 0.9062`.
+    - `track:backend` (1819 postings): IT `28.08` vs Unrelated `10.15` | ROC-AUC: `ats_score = 0.9051`, `skill_coverage = 0.7764`, `semantic_match = 0.9040`.
+    - `track:data-analyst` (702 postings): IT `28.28` vs Unrelated `12.95` | ROC-AUC: `ats_score = 0.8296`, `skill_coverage = 0.6842`, `semantic_match = 0.8172`.
 - **Fixture & Timing Results**:
-  - Warm resume analysis timing: **`0.377 s`** (target `< 3.0 s`).
-  - MERN vs Full Stack Developer fixture test: **`good=97/100, weak=22/100`**.
-  - Pytest summary: `================= 7 passed, 1 skipped, 11 warnings in 43.48s ==================`
-- **Endpoints**: `POST /api/resume/analyze`, `GET /api/resume/list`, `GET /api/resume/:id/file`, `DELETE /api/resume/:id`, `GET /api/resume/analysis/:analysis_id`, `GET /api/resume/history`, `POST /api/resume/:id/apply-skills`, plus `GET /api/health` (`ocr`).
+  - Warm resume analysis timing: **`0.661 s`** (target `< 3.0 s`).
+  - MERN vs Full Stack Developer (JD): **`good=97/100, weak=22/100`**.
+  - MERN vs Full Stack Track (`track:full-stack`): **`good=75/100, weak=14/100`**.
+  - Pytest summary: `================= 10 passed, 1 skipped, 11 warnings in 42.24s =================`
+- **Endpoints**: `POST /api/resume/analyze`, `GET /api/resume/list`, `GET /api/resume/:id/file`, `DELETE /api/resume/:id`, `GET /api/resume/analysis/:analysis_id`, `GET /api/resume/history`, `POST /api/resume/:id/apply-skills`, `GET /api/roles?q=`, plus `GET /api/health` (`ocr`).
 
 ---
 
