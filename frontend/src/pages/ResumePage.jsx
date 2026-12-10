@@ -56,10 +56,11 @@ export default function ResumePage() {
   const [file, setFile] = useState(null);
   const [replaceMode, setReplaceMode] = useState(false);
   const [targetTab, setTargetTab] = useState("role");
-  const [selectedSoc, setSelectedSoc] = useState(profile?.target_role_soc || "15-1252.00");
-  const [selectedTitle, setSelectedTitle] = useState(profile?.target_role_title || "Software Developers");
+  const [selectedSoc, setSelectedSoc] = useState(profile?.target_role_soc || "track:full-stack");
+  const [selectedTitle, setSelectedTitle] = useState(profile?.target_role_title || "Full Stack Developer");
   const [roleQuery, setRoleQuery] = useState("");
   const [roles, setRoles] = useState([]);
+  const [rolesOpen, setRolesOpen] = useState(false);
   const [jdText, setJdText] = useState("");
 
   const [analyzing, setAnalyzing] = useState(false);
@@ -103,7 +104,7 @@ export default function ResumePage() {
     let active = true;
     searchRoles(roleQuery)
       .then((list) => {
-        if (active && Array.isArray(list)) setRoles(list.slice(0, 8));
+        if (active && Array.isArray(list)) setRoles(list.slice(0, 15));
       })
       .catch(() => {});
     return () => {
@@ -354,33 +355,57 @@ export default function ResumePage() {
             {targetTab === "role" ? (
               <div className="space-y-2">
                 <p className="text-xs text-muted">
-                  Benchmarking against <Term name="O*NET">O*NET</Term>:{" "}
-                  <span className="text-gold">{selectedTitle}</span>{" "}
-                  <span className="font-mono text-[11px]">({selectedSoc})</span>
+                  Benchmarking against:{" "}
+                  <span className="text-gold">{result?.target_label || selectedTitle}</span>{" "}
+                  {result?.target_n_postings ? (
+                    <span className="font-mono text-[11px] text-primary-bright">
+                      (market data from {result.target_n_postings} postings)
+                    </span>
+                  ) : (
+                    <span className="font-mono text-[11px]">({selectedSoc})</span>
+                  )}
                 </p>
+                {result?.target_n_postings && (
+                  <p className="text-[11px] text-muted">
+                    Note: postings are a 2023–24 sample.
+                  </p>
+                )}
                 <input
                   value={roleQuery}
-                  onChange={(e) => setRoleQuery(e.target.value)}
-                  placeholder="Change target role (e.g. Web, Data)..."
+                  onFocus={() => setRolesOpen(true)}
+                  onChange={(e) => {
+                    setRoleQuery(e.target.value);
+                    setRolesOpen(true);
+                  }}
+                  placeholder="Search career track or O*NET role (e.g. MERN, SDE, Data Analyst)..."
                   className="w-full px-3 py-2 text-xs"
                 />
-                {roleQuery.trim() && (
-                  <div className="max-h-36 space-y-1 overflow-y-auto rounded-[10px] border border-[var(--border)] bg-bg p-1.5">
-                    {roles.map((r) => (
-                      <button
-                        key={r.soc_code}
-                        type="button"
-                        onClick={() => {
-                          setSelectedSoc(r.soc_code);
-                          setSelectedTitle(r.title);
-                          setRoleQuery("");
-                        }}
-                        className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs text-muted hover:bg-surface-2 hover:text-text"
-                      >
-                        <span>{r.title}</span>
-                        <span className="font-mono text-[11px] text-primary-bright">{r.soc_code}</span>
-                      </button>
-                    ))}
+                {(rolesOpen || roleQuery.trim()) && (
+                  <div className="max-h-48 space-y-1 overflow-y-auto rounded-[10px] border border-[var(--border)] bg-bg p-1.5">
+                    {roles.length === 0 ? (
+                      <p className="px-2.5 py-2 text-xs text-muted">
+                        No close match, try &quot;full stack developer&quot;
+                      </p>
+                    ) : (
+                      roles.map((r) => (
+                        <button
+                          key={r.soc_code}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSoc(r.soc_code);
+                            setSelectedTitle(r.title);
+                            setRoleQuery("");
+                            setRolesOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs text-muted hover:bg-surface-2 hover:text-text"
+                        >
+                          <span className="truncate">{r.title}</span>
+                          <span className="ml-2 shrink-0 font-mono text-[10px] text-primary-bright">
+                            {r.kind === "track" ? `Track · ${r.n_postings || 0}` : r.soc_code}
+                          </span>
+                        </button>
+                      ))
+                    )}
                   </div>
                 )}
               </div>
@@ -531,11 +556,14 @@ export default function ResumePage() {
               </div>
 
               <div>
-                <p className="mb-2 font-mono text-xs text-warn">Missing by importance ({result.missing_keywords?.length || 0})</p>
+                <p className="mb-2 font-mono text-xs text-warn">Missing by demand ({result.missing_keywords?.length || 0})</p>
                 <div className="flex flex-wrap gap-1.5">
                   {(result.missing_keywords || []).map((m) => (
                     <span key={m.name} className="rounded-[8px] border border-warn/40 bg-warn/10 px-2.5 py-1 font-mono text-xs text-warn">
-                      {m.name} <span className="opacity-70">({m.importance})</span>
+                      {m.name}{" "}
+                      <span className="opacity-75">
+                        {m.share ? `(in ${Math.round(m.share * 100)}% of postings)` : `(${m.importance})`}
+                      </span>
                     </span>
                   ))}
                 </div>
