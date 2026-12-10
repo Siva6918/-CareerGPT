@@ -35,7 +35,8 @@ Public.
 {
   "status": "ok",
   "db": "up",
-  "version": "0.2.0"
+  "ocr": "up|down",
+  "version": "0.3.0"
 }
 ```
 
@@ -96,34 +97,58 @@ Protected. Reads MongoDB collection `onet_roles` (falls back to a static list of
 
 ---
 
-## 3. Module 1 — Resume ATS
+## 3. Module 1 — Resume ATS (Real Implementation)
+
+Error codes: `UNSUPPORTED_TYPE`, `FILE_TOO_LARGE`, `ENCRYPTED_PDF`, `OCR_UNAVAILABLE`, `OCR_UNREADABLE`, `TOO_MANY_PAGES`, `PARSE_TIMEOUT`, `ROLE_NOT_FOUND`, `JD_TOO_SHORT`, `RATE_LIMITED`.
 
 ### `POST /api/resume/analyze`
-Protected. `multipart/form-data`.
-- **Form fields**:
-  - `file`: PDF or DOCX (max `MAX_UPLOAD_MB`, default 5 MB)
-  - `target_role_soc` (string) **or** `jd_text` (string)
+Protected (10 analyses/min rate limit). Accepts either `multipart/form-data` (`file`: PDF/DOCX/PNG/JPG <= 5 MB, max 8 pages, plus `target_role_soc` or `jd_text`) OR JSON (`{ "resume_id": "string", "target_role_soc"?, "jd_text"? }`). JD wins if both are sent; falls back to profile's `target_role_soc`.
 - **Response `200`**:
 ```json
 {
-  "mock": true,
-  "resume_id": "res_mock_001",
+  "analysis_id": "ana_...",
+  "resume_id": "res_...",
+  "target_mode": "role",
+  "target_label": "Software Developers",
+  "target_role_soc": "15-1252.00",
+  "created_at": "2026-12-10T...",
   "ats_score": 76,
-  "matched_keywords": ["Python", "React", "REST API", "SQL", "Git"],
-  "missing_keywords": ["Docker", "Unit Testing", "CI/CD"],
-  "sections": {
-    "skills": ["Python", "JavaScript", "React", "Flask", "MongoDB"],
-    "education": ["B.Tech CSE, RGMCET (2022–2026)"],
-    "projects": ["CareerGPT Platform", "Campus Event Portal"],
-    "experience": ["Software Intern — Web Apps"]
+  "breakdown": {
+    "skill_coverage": { "score": 72.5, "weight": 0.5, "explanation": "..." },
+    "semantic_match": { "score": 81.0, "weight": 0.25, "explanation": "..." },
+    "section_completeness": { "score": 100.0, "weight": 0.15, "explanation": "..." },
+    "format_quality": { "score": 70.0, "weight": 0.1, "explanation": "..." }
   },
-  "extracted_skills": ["Python", "JavaScript", "React", "Flask", "MongoDB", "SQL", "Git"],
-  "tips": [
-    "Quantify project outcomes with latency or accuracy metrics.",
-    "Add Docker and automated testing keywords if you have used them."
-  ]
+  "matched_keywords": ["Python", "React", "Git"],
+  "missing_keywords": [{ "name": "Docker", "importance": 3.5, "type": "technology" }],
+  "extra_skills": ["Flask", "MongoDB"],
+  "extracted_skills": ["Python", "React", "Flask", "MongoDB", "Git"],
+  "sections_found": ["education", "skills", "projects", "experience"],
+  "sections_missing": [],
+  "stats": { "pages": 1, "words": 320, "bullets": 8, "action_verb_pct": 62.5, "quantified_pct": 37.5, "ocr_used": false, "ocr_pages": 0, "ocr_confidence": null },
+  "tips": [{ "priority": "high", "title": "...", "detail": "...", "example": "..." }],
+  "detected_links": { "linkedin": "...", "github": "..." },
+  "extracted_text_preview": "..."
 }
 ```
+
+### `GET /api/resume/list`
+Protected. Returns `{ "resumes": [{ "resume_id", "filename", "kind", "size", "created_at", "latest_score", "latest_analysis_id", "latest_target" }] }`.
+
+### `GET /api/resume/:id/file`
+Protected (owner-only). Downloads original file from GridFS `resume_files`.
+
+### `DELETE /api/resume/:id`
+Protected (owner-only). Deletes GridFS file, `resumes` record, all `resume_analyses` for that resume, and clears `users.latest_scores.ats` if it came from this resume.
+
+### `GET /api/resume/analysis/:analysis_id`
+Protected (owner-only). Returns the stored analysis object.
+
+### `GET /api/resume/history`
+Protected. Returns `{ "history": [{ "analysis_id", "resume_id", "target_label", "ats_score", "created_at" }] }` (latest 20).
+
+### `POST /api/resume/:id/apply-skills`
+Protected (owner-only). Body: `{ "skills": ["Python", "Docker"] }`. Adds confirmed skills to `portfolios.skills` tagged `"from_resume": true` without duplicates.
 
 ---
 
