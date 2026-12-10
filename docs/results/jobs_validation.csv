@@ -1,0 +1,136 @@
+id,category,is_it,top1_match_pct,top1_semantic,top1_skill_overlap,top1_title
+16533554,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,"Windows Systems Engineer (Direct Hire, On-site)"
+38753827,INFORMATION-TECHNOLOGY,1,46,77.3,0.0,Senior IT Systems Engineer
+28672970,INFORMATION-TECHNOLOGY,1,54,90.7,0.0,IT Systems Developer/Analyst
+89413122,INFORMATION-TECHNOLOGY,1,20,0.0,50.0,Senior Spring Java Developer
+15791766,INFORMATION-TECHNOLOGY,1,60,100.0,0.0,Technical Project Manager – Construction Software
+52246737,INFORMATION-TECHNOLOGY,1,55,92.1,0.0,IT Security Analyst
+27536013,INFORMATION-TECHNOLOGY,1,75,58.3,100.0,SQL Database Administrator
+20879311,INFORMATION-TECHNOLOGY,1,59,98.3,0.0,Network Engineer
+25990239,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,PHP Full Stack Developer
+27372171,INFORMATION-TECHNOLOGY,1,51,84.4,0.0,IT Security Analyst
+10839851,INFORMATION-TECHNOLOGY,1,60,100.0,0.0,IT Network Engineer
+81761658,INFORMATION-TECHNOLOGY,1,41,68.6,0.0,Senior IT Systems Engineer
+19796840,INFORMATION-TECHNOLOGY,1,87,78.1,100.0,Oracle PL SQL Developer
+22776912,INFORMATION-TECHNOLOGY,1,82,70.2,100.0,Data Engineer(Informatica / Snaplogic/ SQL)
+48037995,INFORMATION-TECHNOLOGY,1,29,47.7,0.0,"(US) Software Implementation Consultant, Pharmacy"
+26746496,INFORMATION-TECHNOLOGY,1,100,100.0,100.0,.NET Developer
+17987433,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,SAS Developer
+13405733,INFORMATION-TECHNOLOGY,1,86,77.2,100.0,Database Support Engineer
+83816738,INFORMATION-TECHNOLOGY,1,100,100.0,100.0,Java Developer
+29051656,INFORMATION-TECHNOLOGY,1,100,100.0,100.0,Oracle Database Administrator
+20824105,INFORMATION-TECHNOLOGY,1,100,100.0,100.0,AWS Cloud Network Engineer
+57002858,INFORMATION-TECHNOLOGY,1,61,35.6,100.0,Lead SQL Database Administrator
+26480367,INFORMATION-TECHNOLOGY,1,81,69.0,100.0,Software Engineer
+18187364,INFORMATION-TECHNOLOGY,1,100,100.0,100.0,Senior Oracle Database Administrator
+29975124,INFORMATION-TECHNOLOGY,1,50,16.0,100.0,"Control-M Developer with DataStage, Zena Scheduler, Unix scripting"
+90867631,INFORMATION-TECHNOLOGY,1,44,6.3,100.0,Senior Data Analyst
+24020470,INFORMATION-TECHNOLOGY,1,42,3.2,100.0,"Windows Systems Engineer (Direct Hire, On-site)"
+20001721,INFORMATION-TECHNOLOGY,1,91,84.5,100.0,Database Manager
+29075857,INFORMATION-TECHNOLOGY,1,52,19.7,100.0,ETL QA Lead
+18176523,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,Lead SQL Database Administrator
+23527321,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,"Pre-Sales Systems Engineer, Commercial - Michigan"
+12635195,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,Software Engineer
+15802627,INFORMATION-TECHNOLOGY,1,46,75.9,0.0,IT Systems Developer/Analyst
+70089206,INFORMATION-TECHNOLOGY,1,84,72.6,100.0,Java Full Stack Developer
+28126340,INFORMATION-TECHNOLOGY,1,86,98.5,66.7,Application Developer (Java/Javascript/SQL)
+25857360,INFORMATION-TECHNOLOGY,1,19,31.7,0.0,Job Developer
+46260230,INFORMATION-TECHNOLOGY,1,69,48.4,100.0,"Windows Systems Engineer (Direct Hire, On-site)"
+25905275,INFORMATION-TECHNOLOGY,1,42,69.7,0.0,Advanced Software Engineer
+27485716,INFORMATION-TECHNOLOGY,1,48,80.5,0.0,"Practice Director, Cloud Technology"
+21780877,INFORMATION-TECHNOLOGY,1,32,53.3,0.0,Senior Network Engineer
+28035460,INFORMATION-TECHNOLOGY,1,8,14.0,0.0,Principal IT Developer
+25207620,INFORMATION-TECHNOLOGY,1,36,60.8,0.0,Advanced Software Engineer
+33241454,INFORMATION-TECHNOLOGY,1,16,26.6,0.0,Network Engineer Principal
+68460556,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,Information Technology Developer
+39718499,INFORMATION-TECHNOLOGY,1,0,0.0,0.0,Volunteer: Back-end Technical Mentor
+30223363,INFORMATION-TECHNOLOGY,1,59,31.1,100.0,SQL Developer
+11584809,INFORMATION-TECHNOLOGY,1,72,53.1,100.0,"Windows Systems Engineer (Direct Hire, On-site)"
+15297298,INFORMATION-TECHNOLOGY,1,32,53.1,0.0,Experienced Software Developer
+20674668,INFORMATION-TECHNOLOGY,1,100,100.0,100.0,Drupal Developer
+17111768,INFORMATION-TECHNOLOGY,1,44,6.1,100.0,Senior Software Engineer-(Mainframe/ SQL/ ETL)
+33381211,INFORMATION-TECHNOLOGY,1,75,58.0,100.0,Software Engineer BIDM
+23666211,INFORMATION-TECHNOLOGY,1,42,69.8,0.0,Software Training Specialist
+66832845,INFORMATION-TECHNOLOGY,1,40,0.0,100.0,Entry Level Cloud System Engineer - 2nd Shift
+27770859,INFORMATION-TECHNOLOGY,1,42,2.7,100.0,"Windows Systems Engineer (Direct Hire, On-site)"
+52618188,INFORMATION-TECHNOLOGY,1,60,33.3,100.0,Microsoft Excel Developer
+26768723,INFORMATION-TECHNOLOGY,1,71,52.2,100.0,"Windows Systems Engineer (Direct Hire, On-site)"
+18301617,INFORMATION-TECHNOLOGY,1,72,53.9,100.0,IT Developer and Analyst
+16186411,INFORMATION-TECHNOLOGY,1,100,100.0,100.0,.NET Developer
+28697203,INFORMATION-TECHNOLOGY,1,60,100.0,0.0,Software Project Manager
+12763627,INFORMATION-TECHNOLOGY,1,55,25.4,100.0,C# .NET MVC Developer - Face to Face Interview MUST
+35483925,BANKING,0,53,22.2,100.0,Oracle Developer with PPM
+12420359,CHEF,0,40,0.0,100.0,Senior Software Engineer
+13367322,FITNESS,0,0,0.0,0.0,Client Test Engineer
+11842348,BANKING,0,34,56.7,0.0,Senior Sharepoint Developer
+28321954,FITNESS,0,0,0.0,0.0,"Machine Learning Engineer, PhD Intern"
+27694040,APPAREL,0,30,50.1,0.0,Assistant Apparel Product Developer
+92122785,CHEF,0,40,0.0,100.0,Senior Software Engineer
+22249155,APPAREL,0,0,0.0,0.0,Front End Associate
+34792238,FITNESS,0,0,0.0,0.0,Access Center Training & QA Specialist
+10889157,CHEF,0,40,0.0,100.0,Senior Software Engineer
+16172429,AGRICULTURE,0,40,0.0,100.0,Junior Data Scientist
+27689009,AGRICULTURE,0,0,0.0,0.0,Junior Data Scientist
+23323001,BANKING,0,54,89.6,0.0,Software Project Manager
+24673903,CHEF,0,52,20.4,100.0,Senior Software Engineer
+26459032,FITNESS,0,9,14.3,0.0,Assistant Customer Service Manager - Front End
+47729453,CHEF,0,40,0.0,100.0,Senior Software Engineer
+24533931,APPAREL,0,9,15.2,0.0,Assistant Apparel Product Developer
+3547447,BANKING,0,20,0.0,50.0,Full Time- C# Dot Net Developer (Capital Market Exp)
+28989677,BANKING,0,41,68.4,0.0,Mainframe Developer
+15535408,APPAREL,0,25,42.4,0.0,Cashier Team Member (Front End Service) - Part Time Seasonal
+10329506,BANKING,0,32,52.8,0.0,ServiceNow Developer
+15180322,CHEF,0,40,0.0,100.0,Senior Software Engineer
+12122372,APPAREL,0,0,0.0,0.0,Marketing Data Analyst
+17312146,AGRICULTURE,0,40,0.0,100.0,Retail Front End Supervisor
+29764492,APPAREL,0,21,34.7,0.0,Graphic Designer and Web Developer
+18457785,BANKING,0,81,68.6,100.0,Data Engineer(Informatica / Snaplogic/ SQL)
+29142288,AGRICULTURE,0,22,36.5,0.0,Microsoft Dynamics Developer
+19070271,APPAREL,0,14,22.6,0.0,Control Systems Engineer
+10876132,APPAREL,0,0,0.0,0.0,Junior Data Scientist
+28895997,BANKING,0,5,8.4,0.0,Business Data Analyst - Loans
+11813872,AGRICULTURE,0,100,100.0,100.0,Database Engineer
+25200253,BANKING,0,41,1.9,100.0,Data Analyst
+20691949,CHEF,0,42,3.5,100.0,Senior Software Engineer
+25780596,BANKING,0,16,26.4,0.0,Financial Software Account Executive
+29028935,APPAREL,0,9,14.8,0.0,ServiceNow Developer/Lead/Architect
+11130200,FITNESS,0,40,0.0,100.0,Data Scientist
+19938081,FITNESS,0,9,15.6,0.0,"Front End Manager - Retail - Toppenish, WA - 584"
+25080805,BANKING,0,67,44.7,100.0,R Developer - Technical Lead
+32651555,FITNESS,0,0,0.0,0.0,Software Engineering- Summer Internship
+21611637,CHEF,0,40,0.0,100.0,Senior Software Engineer
+91268638,CHEF,0,42,4.1,100.0,Senior Software Engineer
+56025640,APPAREL,0,40,0.0,100.0,Microsoft Excel Developer
+19037403,FITNESS,0,0,0.0,0.0,Software Training Specialist
+33135102,BANKING,0,0,0.0,0.0,Data Analyst
+99806115,APPAREL,0,29,48.4,0.0,"Front End Manager - Retail - Toppenish, WA - 584"
+56286525,FITNESS,0,0,0.0,0.0,Associate Software Project Manager
+23719943,APPAREL,0,42,69.4,0.0,Web Developer/Designer
+14626780,BANKING,0,0,0.0,0.0,Financial Software Account Executive
+61322296,CHEF,0,59,31.3,100.0,Senior Software Engineer
+29552167,BANKING,0,27,44.2,0.0,Sr Business Control Specialist - Pricing QA Team
+29521434,APPAREL,0,0,0.0,0.0,PT Courtesy Clerk-Bundler - Front End - 0803
+17818707,BANKING,0,0,0.0,0.0,ServiceNow Developer
+30127072,BANKING,0,0,0.0,0.0,Software Support Representative
+17131084,BANKING,0,36,60.8,0.0,Financial Data Analyst
+39805617,FITNESS,0,0,0.0,0.0,Access Center Training & QA Specialist
+37750854,APPAREL,0,26,42.6,0.0,"Tech Business Developer, Amazon Business, Managed Spend Solutions"
+12923795,FITNESS,0,41,2.3,100.0,R&D Developer
+24001783,AGRICULTURE,0,0,0.0,0.0,WasteWater Collection Systems Engineer (Conveyance) - Jones Island
+15856762,BANKING,0,40,0.0,100.0,LLM Data Scientist
+35121930,APPAREL,0,0,0.0,0.0,Behavioral Health Therapist (Temp); 1.0FTE; Emergency Services/IOS/IP
+15053703,AGRICULTURE,0,3,4.3,0.0,Senior Sharepoint Developer
+30344127,APPAREL,0,40,0.0,100.0,Tableau Developer
+35302620,FITNESS,0,26,43.2,0.0,Senior Software Sales Solution Consultant
+13037145,FITNESS,0,2,3.0,0.0,Senior Data Scientist
+89740812,AGRICULTURE,0,0,0.0,0.0,Texas Southern University Full Stack Software Developer Entry Level Opportunity
+47603843,CHEF,0,58,29.3,100.0,Sr. Java Engineer
+87867370,BANKING,0,12,20.8,0.0,Account Executive/Business Developer
+32517106,FITNESS,0,0,0.0,0.0,Software Training Specialist
+16066857,CHEF,0,63,38.3,100.0,Senior Software Engineer
+38642923,FITNESS,0,0,0.0,0.0,Software Training Specialist
+10235429,FITNESS,0,0,0.0,0.0,Front End Associate
+11121498,CHEF,0,40,0.2,100.0,Senior Software Engineer
+25482567,FITNESS,0,0,0.0,0.0,Software Training Specialist
+26579709,BANKING,0,0,0.0,0.0,QA Technician/Auditor
+79041971,BANKING,0,0,0.0,0.0,Data Engineer

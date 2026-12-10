@@ -153,28 +153,47 @@ Protected (owner-only). Body: `{ "skills": ["Python", "Docker"] }`. Adds confirm
 
 ---
 
-## 4. Module 4 — Job Recommender
+## 4. Module 4 — Job Recommender (Real Implementation)
 
 ### `POST /api/jobs/recommend`
-Protected.
-- **Body**: `{ "resume_id": "string", "k": 10 }` (`k` optional, default `10`, range `1..50`)
+Protected. Rate-limited to `30` requests/min/user. Returns `400 NO_PROFILE_DATA` if the user has neither a resume nor skills.
+- **Body**: `{ "resume_id": "string?", "track": "string?", "k": 10, "skills": ["string"]?, "filters": { "experience": "string?", "work_type": "string?", "remote": false, "location_query": "string?" } }` (`k` default `10`, range `1..30`)
 - **Response `200`**:
 ```json
 {
-  "mock": true,
   "jobs": [
     {
-      "job_id": "job_001",
-      "title": "Junior Full-Stack Developer",
+      "job_id": "3884428791",
+      "title": "Frontend Developer",
       "company": "FinStack Systems",
-      "location": "Hyderabad, India",
-      "match_pct": 88,
-      "key_skills": ["React", "Python", "REST APIs", "MongoDB"],
-      "snippet": "Build responsive web interfaces and Flask microservices..."
+      "location": "Austin, TX",
+      "work_type": "Full-time",
+      "experience_level": "Entry level",
+      "posted": null,
+      "snippet": "...",
+      "url": "https://...",
+      "match_pct": 82,
+      "breakdown": { "semantic": 86.4, "skill_overlap": 75.0 },
+      "matched_skills": ["React", "JavaScript"],
+      "missing_skills": ["TypeScript", "Docker"],
+      "key_skills": ["React", "JavaScript", "TypeScript", "Docker"],
+      "fresher_friendly": true
     }
-  ]
+  ],
+  "query_summary": { "track_or_role": "Full Stack Developer", "skills_used": ["React"], "resume_used": "resume.pdf", "resume_id": "res_..." },
+  "dataset_note": "Sample dataset: LinkedIn postings 2023-24, mostly US",
+  "total_candidates": 42
 }
 ```
+
+### `GET /api/jobs/facets`
+Protected. Returns `{ "experience_levels": [], "work_types": [], "has_posted_date": false, "has_remote_flag": true, "dataset_note": "..." }`.
+
+### `GET /api/jobs/:job_id`
+Protected. Returns full stored metadata for one job posting plus `extracted_skills[]` and `is_saved`.
+
+### `GET /api/jobs/saved`, `POST /api/jobs/saved`, `DELETE /api/jobs/saved/:job_id`
+Protected (per-user `saved_jobs` collection). `POST` body `{ "job_id": "string" }`.
 
 ---
 

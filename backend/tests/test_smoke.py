@@ -64,6 +64,15 @@ class FakeCollection:
         if upsert:
             self.docs.append({**query, **update.get("$set", {})})
 
+    def delete_one(self, query: dict[str, Any]) -> None:
+        for idx, doc in enumerate(self.docs):
+            if self._matches(doc, query):
+                self.docs.pop(idx)
+                return
+
+    def count_documents(self, query: dict[str, Any]) -> int:
+        return sum(1 for d in self.docs if self._matches(d, query))
+
     @staticmethod
     def _project(doc: dict[str, Any], projection: dict[str, int] | None) -> dict[str, Any]:
         if not projection:
@@ -189,11 +198,7 @@ def test_module_mock_endpoints(client):
     assert roles_res.status_code == 200
     assert len(roles_res.get_json()) >= 1
 
-    # Module 1 (Resume ATS) is now real and tested in test_resume.py; check remaining mock modules.
-
-    jobs_res = client.post("/api/jobs/recommend", headers=headers, json={"resume_id": "res_mock_001", "k": 3})
-    assert jobs_res.status_code == 200
-    assert len(jobs_res.get_json()["jobs"]) == 3
+    # Modules 1 (Resume ATS) and 4 (Job Recommender) are now real and tested in test_resume.py / test_jobs.py.
 
     sg_res = client.post(
         "/api/skillgap/analyze",
