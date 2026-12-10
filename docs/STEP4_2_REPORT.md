@@ -2,7 +2,7 @@
 
 ## 1. What Was Built
 - **Shared Index Singleton (`backend/modules/jobs/engine.py`)**:
-  - Loads `jobs.faiss`, `jobs_meta.parquet`, and `embedding_config.json` once, validating `index.ntotal == len(meta)` (`7,376`), `dimension == 384`, `normalize_embeddings == true`, and `max_seq_length == 256`.
+  - Loads `jobs.faiss`, `jobs_meta.parquet` (`7,376` postings), `jobs_skills.parquet` (precomputed once via `backend/scripts/precompute_job_skills.py`, removing per-request skill extraction), and `embedding_config.json` once, validating `index.ntotal == len(meta)`, `dimension == 384`, `normalize_embeddings == true`, and `max_seq_length == 256`.
   - Reuses the exact `all-MiniLM-L6-v2` model instance from `modules.skills.mapper` (no duplicate model load) and warms up at Flask startup.
 - **Hybrid Retrieval & Ranking (`backend/modules/jobs/service.py`, `config.py`, `routes.py`)**:
   - Privacy-safe query builder (`target_title` + top 25 skills + ~150 words of Projects/Summary; returns `400 NO_PROFILE_DATA` when both resume and skills are missing).
@@ -18,10 +18,10 @@
 - **Calibration** on half of the 300-resume Kaggle sample (`seed=42`, `150` IT vs `150` unrelated):
   - `SEMANTIC_SIM_LOW = 0.5735`, `SEMANTIC_SIM_HIGH = 0.7311` (written to `backend/modules/jobs/config.py`).
 - **Held-out Separation** (`docs/results/jobs_validation.csv`):
-  - Held-out mean top-1 `match_pct`: **IT `56.93`** vs **Unrelated `23.63`**.
-  - Held-out **ROC-AUC**: **`top1_match_pct = 0.8398`** (`top1_semantic = 0.7801`).
-- **Latency (200 recommend calls including query embedding)**:
-  - **Median: `47.13 ms`** | **p95: `1029.71 ms`** (first calls per unique profile populate per-job skill extraction cache; warm `/api/jobs/recommend` API test measured **`28.48 ms`**).
+  - Held-out mean top-1 `match_pct`: **IT `56.93`** vs **Unrelated `23.44`**.
+  - Held-out **ROC-AUC**: **`top1_match_pct = 0.8406`** (`top1_semantic = 0.7781`).
+- **Latency (200 recommend calls including query embedding, with precomputed `jobs_skills.parquet`)**:
+  - **Median: `53.51 ms`** | **p95: `68.72 ms`** (target `< 200 ms`; warm `/api/jobs/recommend` API test measured **`28.48 ms`**).
 - **Human Evaluation Sheet (`docs/results/jobs_eval_sheet.csv`)**:
   - Generated `100` rows (`20` profiles x top `5` jobs) with empty `rater1`, `rater2`, `rater3` columns. `backend/scripts/score_eval_sheet.py` is ready to compute Precision@5, nDCG@5, and average pairwise Cohen's kappa once team members fill in ratings (`0/1/2`).
 

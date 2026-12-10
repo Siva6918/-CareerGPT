@@ -60,7 +60,20 @@ class JobsIndex:
             jid: idx for idx, jid in enumerate(self.meta["job_id"].tolist())
         }
         self._records: list[dict[str, Any]] = self.meta.to_dict(orient="records")
-        self._skill_cache: dict[int, list[str]] = {}
+
+        skills_path = mdir / "jobs_skills.parquet"
+        if not skills_path.exists():
+            raise RuntimeError(
+                f"Missing precomputed job skills file: {skills_path}. Run scripts/precompute_job_skills.py."
+            )
+        skills_df = pd.read_parquet(skills_path)
+        skills_df["job_id"] = skills_df["job_id"].astype(str)
+        skill_map: dict[str, list[str]] = {
+            jid: list(sk) for jid, sk in zip(skills_df["job_id"].tolist(), skills_df["skills"].tolist())
+        }
+        self._precomputed_skills: list[list[str]] = [
+            skill_map.get(str(rec["job_id"]), []) for rec in self._records
+        ]
 
     def warm_up(self) -> None:
         self.mapper.warm_up()
@@ -84,15 +97,8 @@ class JobsIndex:
         return self._records[idx]
 
     def extract_job_skills(self, idx: int) -> list[str]:
-        """Extract canonical tech skills from job title + snippet (cached per row index)."""
-        cached = self._skill_cache.get(idx)
-        if cached is not None:
-            return cached
-        rec = self._records[idx]
-        text = f"{rec.get('title') or ''} {rec.get('snippet') or ''}"
-        skills = [get_display_name(s) for s in self.mapper.extract_skills(text)]
-        self._skill_cache[idx] = skills
-        return skills
+        """Return precomputed canonical tech skills for row index (no per-request extraction)."""
+        return self._precomputed_skills[idx]
 
     def get_facets(self) -> dict[str, Any]:
         exp_vals = sorted(

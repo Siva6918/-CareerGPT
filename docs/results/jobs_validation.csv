@@ -76,7 +76,7 @@ id,category,is_it,top1_match_pct,top1_semantic,top1_skill_overlap,top1_title
 26459032,FITNESS,0,9,14.3,0.0,Assistant Customer Service Manager - Front End
 47729453,CHEF,0,40,0.0,100.0,Senior Software Engineer
 24533931,APPAREL,0,9,15.2,0.0,Assistant Apparel Product Developer
-3547447,BANKING,0,20,0.0,50.0,Full Time- C# Dot Net Developer (Capital Market Exp)
+3547447,BANKING,0,6,9.7,0.0,Financial Data Analyst
 28989677,BANKING,0,41,68.4,0.0,Mainframe Developer
 15535408,APPAREL,0,25,42.4,0.0,Cashier Team Member (Front End Service) - Part Time Seasonal
 10329506,BANKING,0,32,52.8,0.0,ServiceNow Developer
