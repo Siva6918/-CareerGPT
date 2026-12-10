@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { extractApiError } from "../api/client";
 import { fetchCrs } from "../api/crs";
+import { getSavedJobs } from "../api/jobs";
 import { fetchMentorNext } from "../api/mentor";
 import { getResumeHistory } from "../api/resume";
 import Term from "../components/Term";
@@ -16,21 +17,28 @@ const MODULE_LINKS = [
 ];
 
 export default function DashboardPage() {
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const [crs, setCrs] = useState(null);
   const [mentor, setMentor] = useState(null);
   const [latestResume, setLatestResume] = useState(null);
+  const [savedCount, setSavedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchCrs(), fetchMentorNext(), getResumeHistory().catch(() => [])])
-      .then(([crsData, mentorData, resHist]) => {
+    Promise.all([
+      fetchCrs(),
+      fetchMentorNext(),
+      getResumeHistory().catch(() => []),
+      getSavedJobs().catch(() => []),
+    ])
+      .then(([crsData, mentorData, resHist, savedList]) => {
         if (!active) return;
         setCrs(crsData);
         setMentor(mentorData);
         setLatestResume(resHist?.[0] || null);
+        setSavedCount(Array.isArray(savedList) ? savedList.length : 0);
       })
       .catch((err) => {
         if (active) setError(extractApiError(err));
@@ -57,7 +65,16 @@ export default function DashboardPage() {
     },
     { key: "interview", title: "Mock Interview", to: "/app/interview", status: "Not started" },
     { key: "skillgap", title: "Skill Gap", to: "/app/skillgap", status: "Done (Mock)" },
-    { key: "jobs", title: "Job Match", to: "/app/jobs", status: "Not started" },
+    {
+      key: "jobs",
+      title: "Job Match",
+      to: "/app/jobs",
+      status: user?.latest_scores?.jobs?.top1_match != null
+        ? `Top ${user.latest_scores.jobs.top1_match}% · ${savedCount} saved`
+        : savedCount > 0
+          ? `${savedCount} saved`
+          : "Not started",
+    },
     { key: "crs", title: "Readiness (CRS)", to: "/app/crs", status: "Done (Mock)" },
   ];
   const score = crs?.crs ?? 0;
