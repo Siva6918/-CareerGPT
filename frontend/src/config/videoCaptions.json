@@ -1,0 +1,18 @@
+{
+  "video1": {
+    "title": "Resume ATS & Keyword Diagnostics",
+    "text": "Upload a PDF or DOCX resume to inspect section parsing, ATS score, and missing role-specific keywords."
+  },
+  "video2": {
+    "title": "Live AI Mock Interviews & Composure",
+    "text": "Practice adaptive technical and HR questions with real-time rubric feedback and in-memory emotion tracking."
+  },
+  "video3": {
+    "title": "O*NET Skill Gap & 4-Week Roadmap",
+    "text": "Compare your current profile against O*NET 31.0 benchmarks and follow a focused weekly learning plan."
+  },
+  "video4": {
+    "title": "Job Matching & Placement Readiness",
+    "text": "Explore ranked software roles and track your Career Readiness Score with Mentor Agent next steps."
+  }
+}

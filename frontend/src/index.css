@@ -1,0 +1,66 @@
+@import "./styles/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: "Anta", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Anta has a single regular weight; keep hierarchy via size and tracking. */
+  h1, h2, h3, h4, h5, h6, button, label, nav {
+    font-family: "Anta", system-ui, -apple-system, sans-serif;
+    font-weight: 400;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--primary-bright);
+    outline-offset: 2px;
+  }
+}
+
+.glass-card {
+  background: linear-gradient(155deg, rgba(11, 23, 64, 0.86), rgba(18, 35, 94, 0.65));
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(3, 8, 25, 0.55), inset 0 1px 0 rgba(34, 197, 255, 0.08);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-bright) 100%);
+  color: #050b1f;
+  letter-spacing: 0.04em;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px rgba(34, 197, 255, 0.45);
+}
+
+.btn-secondary {
+  background: rgba(11, 23, 64, 0.7);
+  border: 1px solid var(--border);
+  color: var(--text);
+  letter-spacing: 0.03em;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--primary-bright);
+  background: rgba(18, 35, 94, 0.85);
+}

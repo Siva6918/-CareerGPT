@@ -1,0 +1,16 @@
+:root {
+  --bg: #050b1f;
+  --surface: #0b1740;
+  --surface-2: #12235e;
+  --border: rgba(80, 140, 255, 0.25);
+
+  --primary: #2563eb;
+  --primary-bright: #22c5ff;
+  --gold: #f5b93a;
+
+  --text: #eaf1ff;
+  --muted: #9fb3da;
+  --success: #22c55e;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+}
