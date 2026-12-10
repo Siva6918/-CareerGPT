@@ -12,3 +12,5 @@ venv/
 *.keras
 *.faiss
 kaggle.json
+
+ml-env/

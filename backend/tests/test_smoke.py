@@ -189,17 +189,7 @@ def test_module_mock_endpoints(client):
     assert roles_res.status_code == 200
     assert len(roles_res.get_json()) >= 1
 
-    resume_res = client.post(
-        "/api/resume/analyze",
-        headers=headers,
-        data={
-            "target_role_soc": "15-1252.00",
-            "file": (io.BytesIO(b"%PDF-1.4 fake"), "resume.pdf"),
-        },
-        content_type="multipart/form-data",
-    )
-    assert resume_res.status_code == 200
-    assert resume_res.get_json()["mock"] is True
+    # Module 1 (Resume ATS) is now real and tested in test_resume.py; check remaining mock modules.
 
     jobs_res = client.post("/api/jobs/recommend", headers=headers, json={"resume_id": "res_mock_001", "k": 3})
     assert jobs_res.status_code == 200

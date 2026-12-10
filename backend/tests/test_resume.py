@@ -1,0 +1,334 @@
+"""Tests for Module 1 (Resume ATS: parsing, OCR, scoring, GridFS, ownership, timing)."""
+
+from __future__ import annotations
+
+import io
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import docx
+import fitz
+import pytest
+from PIL import Image, ImageDraw
+from reportlab.pdfgen import canvas
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from app import create_app
+from modules.resume.parser import is_tesseract_available
+from modules.skills.mapper import get_skills_mapper
+from tests.test_smoke import FakeDB as BaseFakeDB
+
+
+class ResumeFakeCollection:
+    def __init__(self) -> None:
+        self.docs: list[dict[str, Any]] = []
+
+    def create_index(self, *_a, **_k) -> None:
+        return None
+
+    def _matches(self, doc: dict[str, Any], query: dict[str, Any]) -> bool:
+        for k, v in query.items():
+            if isinstance(v, dict) and "$in" in v:
+                if doc.get(k) not in v["$in"]:
+                    return False
+            elif doc.get(k) != v:
+                return False
+        return True
+
+    def find_one(self, query: dict[str, Any], projection: dict[str, int] | None = None):
+        for doc in self.docs:
+            if self._matches(doc, query):
+                return self._project(doc, projection)
+        return None
+
+    def find(self, query: dict[str, Any], projection: dict[str, int] | None = None):
+        return [self._project(d, projection) for d in self.docs if self._matches(d, query)]
+
+    def insert_one(self, doc: dict[str, Any]) -> None:
+        self.docs.append(dict(doc))
+
+    def update_one(self, query: dict[str, Any], update: dict[str, Any], upsert: bool = False) -> None:
+        for idx, doc in enumerate(self.docs):
+            if self._matches(doc, query):
+                new_doc = dict(doc)
+                for k, v in update.get("$set", {}).items():
+                    if "." in k:
+                        top, sub = k.split(".", 1)
+                        new_doc.setdefault(top, {})
+                        if isinstance(new_doc[top], dict):
+                            new_doc[top][sub] = v
+                    else:
+                        new_doc[k] = v
+                self.docs[idx] = new_doc
+                return
+        if upsert:
+            self.docs.append({**query, **update.get("$set", {})})
+
+    def delete_many(self, query: dict[str, Any]) -> None:
+        self.docs = [d for d in self.docs if not self._matches(d, query)]
+
+    @staticmethod
+    def _project(doc: dict[str, Any], projection: dict[str, int] | None) -> dict[str, Any]:
+        if not projection:
+            return dict(doc)
+        inc = [k for k, v in projection.items() if v == 1]
+        exc = {k for k, v in projection.items() if v == 0}
+        if inc:
+            return {k: doc.get(k) for k in inc if k in doc}
+        return {k: v for k, v in doc.items() if k not in exc}
+
+
+class FakeResumeDB(BaseFakeDB):
+    def __init__(self) -> None:
+        super().__init__()
+        self._cols = {}
+
+    def __getitem__(self, name: str):
+        return self._cols.setdefault(name, ResumeFakeCollection())
+
+
+def _make_pdf_bytes(lines: list[str], pages: int = 1, encrypt: bool = False) -> bytes:
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)
+    for p in range(pages):
+        y = 780
+        for line in lines:
+            c.drawString(50, y, line)
+            y -= 16
+            if y < 60:
+                break
+        if p < pages - 1:
+            c.showPage()
+    c.save()
+    raw = buf.getvalue()
+    if encrypt:
+        doc = fitz.open(stream=raw, filetype="pdf")
+        out = doc.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256, owner_pw="secret", user_pw="secret")
+        doc.close()
+        return out
+    return raw
+
+
+def _make_docx_bytes(lines: list[str]) -> bytes:
+    d = docx.Document()
+    for line in lines:
+        d.add_paragraph(line)
+    buf = io.BytesIO()
+    d.save(buf)
+    return buf.getvalue()
+
+
+def _make_image_pdf_bytes(lines: list[str]) -> bytes:
+    img = Image.new("RGB", (1000, 1200), "white")
+    draw = ImageDraw.Draw(img)
+    y = 40
+    for line in lines:
+        draw.text((40, y), line, fill="black")
+        y += 28
+    img_buf = io.BytesIO()
+    img.save(img_buf, format="PNG")
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_image(page.rect, stream=img_buf.getvalue())
+    out = doc.tobytes()
+    doc.close()
+    return out
+
+
+GOOD_LINES = [
+    "Aarav Sharma | aarav.sharma@example.edu | github.com/aarav-dev | linkedin.com/in/aarav-sharma",
+    "Education",
+    "B.Tech Computer Science, 2022 - 2026, CGPA 8.7",
+    "Skills",
+    "Python, JavaScript, React, Flask, MongoDB, SQL, Docker, Git, REST API, Critical Thinking",
+    "Projects",
+    "- Built CareerGPT REST API serving 400+ requests/day with 35% lower latency",
+    "- Engineered React dashboard with real-time Socket.IO analytics across 6 modules",
+    "Experience",
+    "- Developed automated pytest test suites cutting regression bugs by 45%",
+    "- Deployed containerized Flask microservices using Docker and CI/CD pipelines",
+]
+
+WEAK_LINES = [
+    "Resume of Kiran",
+    "Worked on some college websites and helped with database work.",
+    "Responsible for basic coding tasks.",
+]
+
+
+@pytest.fixture()
+def client():
+    db = FakeResumeDB()
+    models_dir = str((BACKEND_ROOT.parent / "resources" / "models").resolve())
+    db["onet_roles"].insert_one({
+        "soc_code": "15-1252.00",
+        "title": "Software Developers",
+        "description": "Research, design, and develop computer and network software or specialized utility programs.",
+        "is_tech": True,
+    })
+    get_skills_mapper(models_dir).warm_up()
+    app = create_app({
+        "TESTING": True,
+        "JWT_SECRET_KEY": "test-jwt-secret-key-for-pytest-32bytes",
+        "TEST_DB": db,
+        "MODELS_DIR": models_dir,
+    })
+    return app.test_client()
+
+
+def _auth_headers(client, email: str) -> dict[str, str]:
+    res = client.post(
+        "/api/auth/register",
+        json={"name": "Test User", "email": email, "password": "Password123"},
+    )
+    assert res.status_code == 201
+    return {"Authorization": f"Bearer {res.get_json()['token']}"}
+
+
+def test_resume_good_vs_weak_jd_and_skill_bump(client):
+    h = _auth_headers(client, "usera@example.edu")
+    good_pdf = _make_pdf_bytes(GOOD_LINES)
+    weak_pdf = _make_pdf_bytes(WEAK_LINES)
+
+    t0 = time.perf_counter()
+    r_good = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(good_pdf), "good.pdf")},
+        content_type="multipart/form-data",
+    )
+    elapsed = time.perf_counter() - t0
+    assert r_good.status_code == 200
+    good_data = r_good.get_json()
+    print(f"Warm 2-page/1-page resume analyze time: {elapsed:.3f}s")
+    assert elapsed < 3.0
+    assert "education" in good_data["sections_found"]
+    assert "skills" in good_data["sections_found"]
+    assert good_data["stats"]["ocr_used"] is False
+
+    r_weak = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(weak_pdf), "weak.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert r_weak.status_code == 200
+    weak_data = r_weak.get_json()
+    assert good_data["ats_score"] > weak_data["ats_score"]
+
+    # Adding a missing skill increases skill_coverage
+    boosted_pdf = _make_pdf_bytes(WEAK_LINES + ["Skills", "Python, Critical Thinking, Reading Comprehension, Active Learning"])
+    r_boost = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(boosted_pdf), "boost.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert r_boost.status_code == 200
+    assert r_boost.get_json()["breakdown"]["skill_coverage"]["score"] > weak_data["breakdown"]["skill_coverage"]["score"]
+
+    # JD mode
+    long_jd = " ".join(["Looking for a Software Developer skilled in Python, Flask, React, MongoDB, Docker, SQL, and Git to build scalable APIs."] * 5)
+    r_jd = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        json={"resume_id": good_data["resume_id"], "jd_text": long_jd},
+    )
+    assert r_jd.status_code == 200
+    assert r_jd.get_json()["target_mode"] == "jd"
+
+
+def test_validation_dedup_ownership_and_delete(client):
+    ha = _auth_headers(client, "ownera@example.edu")
+    hb = _auth_headers(client, "ownerb@example.edu")
+
+    # Wrong magic bytes
+    r_bad = client.post(
+        "/api/resume/analyze",
+        headers=ha,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(b"not a pdf"), "fake.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert r_bad.status_code == 400
+    assert r_bad.get_json()["error"]["code"] == "UNSUPPORTED_TYPE"
+
+    # Encrypted PDF
+    enc_pdf = _make_pdf_bytes(GOOD_LINES, encrypt=True)
+    r_enc = client.post(
+        "/api/resume/analyze",
+        headers=ha,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(enc_pdf), "enc.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert r_enc.status_code == 400
+    assert r_enc.get_json()["error"]["code"] == "ENCRYPTED_PDF"
+
+    # Too many pages (9)
+    many_pdf = _make_pdf_bytes(GOOD_LINES, pages=9)
+    r_many = client.post(
+        "/api/resume/analyze",
+        headers=ha,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(many_pdf), "many.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert r_many.status_code == 400
+    assert r_many.get_json()["error"]["code"] == "TOO_MANY_PAGES"
+
+    # DOCX + duplicate upload reuse
+    docx_bytes = _make_docx_bytes(GOOD_LINES)
+    r1 = client.post(
+        "/api/resume/analyze",
+        headers=ha,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(docx_bytes), "good.docx")},
+        content_type="multipart/form-data",
+    )
+    r2 = client.post(
+        "/api/resume/analyze",
+        headers=ha,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(docx_bytes), "good_copy.docx")},
+        content_type="multipart/form-data",
+    )
+    assert r1.status_code == 200 and r2.status_code == 200
+    rid = r1.get_json()["resume_id"]
+    assert r2.get_json()["resume_id"] == rid
+
+    # Ownership isolation
+    assert client.get(f"/api/resume/{rid}/file", headers=hb).status_code == 404
+    assert client.get(f"/api/resume/analysis/{r1.get_json()['analysis_id']}", headers=hb).status_code == 404
+    assert client.delete(f"/api/resume/{rid}", headers=hb).status_code == 404
+
+    # Owner download & delete
+    assert client.get(f"/api/resume/{rid}/file", headers=ha).status_code == 200
+    assert client.delete(f"/api/resume/{rid}", headers=ha).status_code == 200
+    assert client.get("/api/resume/list", headers=ha).get_json()["resumes"] == []
+
+
+@pytest.mark.skipif(not is_tesseract_available(), reason="Tesseract OCR not installed on host")
+def test_ocr_scanned_pdf_and_blank_image(client):
+    h = _auth_headers(client, "ocruser@example.edu")
+    scanned_pdf = _make_image_pdf_bytes(GOOD_LINES)
+    r_ocr = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(scanned_pdf), "scanned.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert r_ocr.status_code == 200
+    assert r_ocr.get_json()["stats"]["ocr_used"] is True
+
+    blank_img = io.BytesIO()
+    Image.new("RGB", (400, 400), "white").save(blank_img, format="PNG")
+    r_blank = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "15-1252.00", "file": (io.BytesIO(blank_img.getvalue()), "blank.png")},
+        content_type="multipart/form-data",
+    )
+    assert r_blank.status_code == 422
+    assert r_blank.get_json()["error"]["code"] == "OCR_UNREADABLE"

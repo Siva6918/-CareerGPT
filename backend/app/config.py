@@ -27,4 +27,5 @@ class Config:
         max_mb = int(os.getenv("MAX_UPLOAD_MB", "5"))
         self.MAX_UPLOAD_MB = max_mb
         self.MAX_CONTENT_LENGTH = max_mb * 1024 * 1024
+        self.MODELS_DIR = os.getenv("MODELS_DIR", "../resources/models")
         self.TESTING = False

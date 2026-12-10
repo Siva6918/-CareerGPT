@@ -56,4 +56,12 @@ def create_app(config_overrides: dict | None = None) -> Flask:
 
     register_interview_socketio(socketio)
 
+    if not app.config.get("TESTING"):
+        try:
+            from modules.skills.mapper import get_skills_mapper
+
+            get_skills_mapper(app.config.get("MODELS_DIR")).warm_up()
+        except Exception:
+            pass
+
     return app
