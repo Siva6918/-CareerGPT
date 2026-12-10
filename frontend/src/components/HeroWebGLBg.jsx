@@ -94,9 +94,10 @@ export default function HeroWebGLBg({ enabled = UI_CONFIG.enableRipple }) {
     };
 
     let rafId = null;
+    let inView = true;
     const start = performance.now();
     const draw = (now) => {
-      if (document.hidden) {
+      if (document.hidden || !inView) {
         rafId = null;
         return;
       }
@@ -106,12 +107,24 @@ export default function HeroWebGLBg({ enabled = UI_CONFIG.enableRipple }) {
       rafId = requestAnimationFrame(draw);
     };
 
+    const obs =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(([entry]) => {
+            inView = entry.isIntersecting;
+            if (inView && rafId === null && !document.hidden) {
+              rafId = requestAnimationFrame(draw);
+            }
+          })
+        : null;
+    if (obs) obs.observe(canvas);
+
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onMove, { passive: true });
     rafId = requestAnimationFrame(draw);
 
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
+      obs?.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
     };

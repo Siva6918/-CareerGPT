@@ -139,13 +139,14 @@ function VideoBlock({ id, videoItem, index, isLoggedIn }) {
     }
     const obs = new IntersectionObserver(
       ([entry]) => {
-        setVisible(entry.isIntersecting);
-        if (videoRef.current) {
-          if (entry.isIntersecting) videoRef.current.play().catch(() => {});
-          else videoRef.current.pause();
+        if (entry.isIntersecting) {
+          setVisible(true);
+          videoRef.current?.play().catch(() => {});
+        } else {
+          videoRef.current?.pause();
         }
       },
-      { threshold: 0.25 }
+      { rootMargin: "250px 0px", threshold: 0.1 }
     );
     obs.observe(el);
     return () => obs.disconnect();

@@ -37,7 +37,8 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap DPR at 1 for the full-screen overlay so 60fps strokes stay lightweight
+    const dpr = 1;
 
     const resize = () => {
       width = window.innerWidth;
@@ -123,17 +124,7 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
         const alpha = 0.42 * fadeIn * Math.pow(1 - t, 1.4);
         const rad = Math.max(8, r.maxRadius * eased);
 
-        // Translucent water-bubble fill (hollow center, soft glowing rim)
-        const grad = ctx.createRadialGradient(r.x, r.y, rad * 0.45, r.x, r.y, rad);
-        grad.addColorStop(0, "rgba(34, 197, 255, 0)");
-        grad.addColorStop(0.75, `rgba(34, 197, 255, ${(alpha * 0.14).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(34, 197, 255, ${(alpha * 0.35).toFixed(3)})`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Single clean outer bubble rim
+        // Single clean outer bubble rim (lightweight, no per-frame gradient allocation)
         ctx.beginPath();
         ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(34, 197, 255, ${alpha.toFixed(3)})`;
@@ -143,8 +134,8 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
         // Subtle specular water-bubble highlight arc
         ctx.beginPath();
         ctx.arc(r.x, r.y, rad * 0.84, Math.PI * 1.12, Math.PI * 1.38);
-        ctx.strokeStyle = `rgba(234, 241, 255, ${(alpha * 0.7).toFixed(3)})`;
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = `rgba(234, 241, 255, ${(alpha * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 1.3;
         ctx.lineCap = "round";
         ctx.stroke();
       }
@@ -189,7 +180,6 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
             inset: 0,
             zIndex: 9999,
             pointerEvents: "none",
-            mixBlendMode: "screen",
           }}
         />
       )}
