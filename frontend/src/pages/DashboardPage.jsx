@@ -64,7 +64,14 @@ export default function DashboardPage() {
         : "Not started",
     },
     { key: "interview", title: "Mock Interview", to: "/app/interview", status: "Not started" },
-    { key: "skillgap", title: "Skill Gap", to: "/app/skillgap", status: "Done (Mock)" },
+    {
+      key: "skillgap",
+      title: "Skill Gap",
+      to: "/app/skillgap",
+      status: user?.latest_scores?.skillgap?.coverage_pct != null
+        ? `${user.latest_scores.skillgap.coverage_pct}% covered · ${user?.latest_scores?.roadmap_progress?.pct ?? 0}% plan`
+        : "Not started",
+    },
     {
       key: "jobs",
       title: "Job Match",

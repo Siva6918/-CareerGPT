@@ -144,7 +144,7 @@ export default function JobsPage() {
 
   const handleCloseGap = (job) => {
     const missing = (job.missing_skills || []).join(",");
-    const target = encodeURIComponent(selectedTrack || profile?.target_role_soc || "track:full-stack");
+    const target = encodeURIComponent(`job:${job.job_id}`);
     navigate(`/app/skillgap?target=${target}&missing=${encodeURIComponent(missing)}&job=${encodeURIComponent(job.title)}`);
   };
 
