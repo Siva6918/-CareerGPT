@@ -79,6 +79,9 @@ class FakeCursor:
     def __init__(self, items: list[dict[str, Any]]) -> None:
         self._items = items
 
+    def __iter__(self):
+        return iter(self._items)
+
     def limit(self, n: int) -> list[dict[str, Any]]:
         return self._items[:n]
 
@@ -237,3 +240,25 @@ def test_module_mock_endpoints(client):
     mentor_res = client.post("/api/mentor/next", headers=headers, json={})
     assert mentor_res.status_code == 200
     assert mentor_res.get_json()["mock"] is True
+
+
+def test_portfolio_seed_and_public_view(client):
+    headers = _register_and_headers(client)
+
+    seed_res = client.post("/api/dev/seed-profile", headers=headers)
+    assert seed_res.status_code == 200
+    seeded = seed_res.get_json()
+    assert seeded["portfolio"]["is_sample"] is True
+    username = seeded["portfolio"]["username"]
+
+    pub_res = client.get(f"/api/public/{username}")
+    assert pub_res.status_code == 200
+    assert pub_res.get_json()["username"] == username
+
+    hide_res = client.put(
+        "/api/profile/visibility",
+        headers=headers,
+        json={"username": username, "is_public": False, "public_sections": {"projects": False}},
+    )
+    assert hide_res.status_code == 200
+    assert client.get(f"/api/public/{username}").status_code == 404

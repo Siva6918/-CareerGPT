@@ -47,6 +47,8 @@ def init_db(app: Flask) -> None:
     try:
         _db["users"].create_index([("email", ASCENDING)], unique=True)
         _db["profiles"].create_index([("user_id", ASCENDING)], unique=True)
+        _db["portfolios"].create_index([("user_id", ASCENDING)], unique=True)
+        _db["portfolios"].create_index([("username", ASCENDING)], unique=True, sparse=True)
         _db["onet_roles"].create_index([("soc_code", ASCENDING)], unique=True)
     except Exception:
         # Keep app bootable even if DB is temporarily unreachable; /api/health reports status.
