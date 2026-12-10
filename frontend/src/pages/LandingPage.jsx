@@ -583,27 +583,48 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       </section>
 
       {/* 9. Footer */}
-      <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-[1380px] flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <LogoMark size={38} />
-            <div>
-              <p className="text-base tracking-wide text-text">CareerGPT</p>
-              <p className="text-xs text-muted">Dept. of CSE, RGMCET, Nandyal</p>
-            </div>
+      <footer className="border-t border-[var(--border)] bg-surface/30">
+        <div className="mx-auto grid max-w-[1380px] gap-8 px-4 py-12 sm:px-6 md:grid-cols-12 lg:px-8">
+          <div className="space-y-3 md:col-span-5">
+            <Link to="/" className="inline-flex items-center gap-3">
+              <LogoMark size={38} />
+              <span className="text-lg tracking-wider text-text">CareerGPT</span>
+            </Link>
+            <p className="max-w-sm text-xs leading-relaxed text-muted">
+              AI-assisted placement readiness platform combining resume ATS diagnostics, adaptive
+              mock interviews, O*NET skill-gap roadmaps, and semantic job matching.
+            </p>
           </div>
 
-          <div className="flex flex-col items-start gap-2 text-xs text-muted sm:items-end">
-            <p>Team: Vasantha Venkata Siva Reddy · Shaik Tasleem · Shaik Tayyibah</p>
-            <p className="text-primary-bright">Guide: Dr. B. Rama Subbaiah</p>
-            <button
-              type="button"
-              onClick={onToggleRipple}
-              className="rounded-[10px] border border-[var(--border)] px-3 py-1 font-mono text-[11px] text-muted hover:border-primary-bright hover:text-text"
-            >
-              Ripple: {rippleEnabled ? "on" : "off"}
-            </button>
+          <div className="space-y-2 text-xs md:col-span-3">
+            <p className="font-mono uppercase tracking-widest text-primary-bright">Platform</p>
+            <ul className="space-y-1.5 text-muted">
+              <li><a href="#modules" className="hover:text-text">Modules</a></li>
+              <li><a href="#videos" className="hover:text-text">Walkthroughs</a></li>
+              <li><a href="#pipeline" className="hover:text-text">Workflow</a></li>
+              <li><a href="#glossary" className="hover:text-text">Glossary</a></li>
+            </ul>
           </div>
+
+          <div className="space-y-2 text-xs md:col-span-4">
+            <p className="font-mono uppercase tracking-widest text-primary-bright">Get Started</p>
+            <ul className="space-y-1.5 text-muted">
+              <li><Link to="/register" className="hover:text-text">Create account</Link></li>
+              <li><Link to="/login" className="hover:text-text">Sign in</Link></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onToggleRipple}
+                  className="mt-1 rounded-[10px] border border-[var(--border)] px-3 py-1 font-mono text-[11px] text-muted hover:border-primary-bright hover:text-text"
+                >
+                  Ripple: {rippleEnabled ? "on" : "off"}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-[var(--border)] py-4 text-center font-mono text-[11px] text-muted">
+          © {new Date().getFullYear()} CareerGPT · Built for student placement readiness
         </div>
       </footer>
     </div>
