@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { extractApiError } from "../api/client";
 import { fetchCrs } from "../api/crs";
 import { fetchMentorNext } from "../api/mentor";
+import { getResumeHistory } from "../api/resume";
 import Term from "../components/Term";
 import { useAuth } from "../context/AuthContext";
 
@@ -18,16 +19,18 @@ export default function DashboardPage() {
   const { profile } = useAuth();
   const [crs, setCrs] = useState(null);
   const [mentor, setMentor] = useState(null);
+  const [latestResume, setLatestResume] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchCrs(), fetchMentorNext()])
-      .then(([crsData, mentorData]) => {
+    Promise.all([fetchCrs(), fetchMentorNext(), getResumeHistory().catch(() => [])])
+      .then(([crsData, mentorData, resHist]) => {
         if (!active) return;
         setCrs(crsData);
         setMentor(mentorData);
+        setLatestResume(resHist?.[0] || null);
       })
       .catch((err) => {
         if (active) setError(extractApiError(err));
@@ -43,6 +46,20 @@ export default function DashboardPage() {
   if (loading) return <div className="text-muted">Loading dashboard...</div>;
   if (error) return <div className="text-danger">{error.message}</div>;
 
+  const moduleLinks = [
+    {
+      key: "resume",
+      title: "Resume ATS",
+      to: "/app/resume",
+      status: latestResume
+        ? `${latestResume.ats_score}/100 · ${latestResume.created_at?.slice(0, 10)}`
+        : "Not started",
+    },
+    { key: "interview", title: "Mock Interview", to: "/app/interview", status: "Not started" },
+    { key: "skillgap", title: "Skill Gap", to: "/app/skillgap", status: "Done (Mock)" },
+    { key: "jobs", title: "Job Match", to: "/app/jobs", status: "Not started" },
+    { key: "crs", title: "Readiness (CRS)", to: "/app/crs", status: "Done (Mock)" },
+  ];
   const score = crs?.crs ?? 0;
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
@@ -140,7 +157,7 @@ export default function DashboardPage() {
         <div className="glass-card rounded-2xl p-6 lg:col-span-8">
           <h2 className="mb-4 text-lg text-text">Module Status</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {MODULE_LINKS.map((mod) => (
+            {moduleLinks.map((mod) => (
               <Link
                 key={mod.key}
                 to={mod.to}
