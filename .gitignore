@@ -14,3 +14,6 @@ venv/
 kaggle.json
 
 ml-env/
+.venv/
+env/
+*.pyc

@@ -167,8 +167,8 @@ function VideoBlock({ id, videoItem, index, isLoggedIn }) {
       className="grid items-center gap-8 lg:grid-cols-12"
     >
       {/* Video Frame + Subtitle Bar BELOW frame */}
-      <div className={`lg:col-span-7 ${reverseDesktop ? "lg:order-2" : ""}`}>
-        <div className="surface-card overflow-hidden p-2">
+      <div className={`lg:col-span-5 ${reverseDesktop ? "lg:order-2" : ""}`}>
+        <div className="surface-card mx-auto w-full max-w-md overflow-hidden p-2">
           {videoItem ? (
             <video
               ref={videoRef}
@@ -212,7 +212,7 @@ function VideoBlock({ id, videoItem, index, isLoggedIn }) {
       </div>
 
       {/* Explanation Panel beside the video */}
-      <div className={`space-y-4 lg:col-span-5 ${reverseDesktop ? "lg:order-1" : ""}`}>
+      <div className={`space-y-4 lg:col-span-7 ${reverseDesktop ? "lg:order-1" : ""}`}>
         <span className="font-mono text-xs uppercase tracking-widest text-primary-bright">
           {meta.tag}
         </span>

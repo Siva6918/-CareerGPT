@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { extractApiError } from "../api/client";
@@ -35,6 +35,13 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
       <div className="glass-card w-full max-w-md rounded-2xl p-8">
+        <Link
+          to="/"
+          className="mb-5 inline-flex items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-surface-2 px-3 py-1.5 font-mono text-xs text-muted transition hover:border-primary-bright/50 hover:text-text"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to home
+        </Link>
         <div className="mb-6 flex items-center gap-3">
           <LogoMark size={40} />
           <div>
