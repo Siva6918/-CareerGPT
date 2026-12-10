@@ -51,14 +51,14 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
     resize();
 
     const ripples = [];
-    const MAX_RIPPLES = 24;
-    const DURATION_MS = 2400;
+    const MAX_RIPPLES = 8;
+    const DURATION_MS = 3000;
     let lastMoveTime = 0;
     let lastX = -999;
     let lastY = -999;
     let rafId = null;
 
-    const spawnRipple = (x, y, maxRadius = 175) => {
+    const spawnRipple = (x, y, maxRadius = 130) => {
       if (ripples.length >= MAX_RIPPLES) {
         ripples.shift();
       }
@@ -73,14 +73,14 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
     const onPointerMove = (e) => {
       if (e.pointerType === "touch") return;
       const now = performance.now();
-      if (now - lastMoveTime < 65) return;
+      if (now - lastMoveTime < 180) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
-      if (dx * dx + dy * dy < 14 * 14) return;
+      if (dx * dx + dy * dy < 45 * 45) return;
       lastMoveTime = now;
       lastX = e.clientX;
       lastY = e.clientY;
-      spawnRipple(e.clientX, e.clientY, 175);
+      spawnRipple(e.clientX, e.clientY, 130);
       if (showDebug) {
         setDebugInfo((prev) => ({
           ...prev,
@@ -92,10 +92,7 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
     const onPointerDown = (e) => {
       lastX = e.clientX;
       lastY = e.clientY;
-      spawnRipple(e.clientX, e.clientY, 260);
-      setTimeout(() => {
-        spawnRipple(e.clientX, e.clientY, 260);
-      }, 180);
+      spawnRipple(e.clientX, e.clientY, 190);
       if (showDebug) {
         setDebugInfo((prev) => ({
           ...prev,
@@ -120,33 +117,36 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
           ripples.splice(i, 1);
           continue;
         }
-        // Smooth watery ease-out + gentle fade-in at birth
-        const eased = 1 - Math.pow(1 - t, 3.5);
-        const fadeIn = Math.min(1, t * 7);
-        const baseAlpha = 0.48 * fadeIn * Math.pow(1 - t, 1.35);
+        // Slow, calm water-bubble expansion
+        const eased = 1 - Math.pow(1 - t, 3);
+        const fadeIn = Math.min(1, t * 6);
+        const alpha = 0.42 * fadeIn * Math.pow(1 - t, 1.4);
+        const rad = Math.max(8, r.maxRadius * eased);
 
-        // Soft radial water shimmer at center
-        const glowRadius = Math.max(14, r.maxRadius * 0.42 * eased);
-        const grad = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, glowRadius);
-        grad.addColorStop(0, `rgba(34, 197, 255, ${(baseAlpha * 0.24).toFixed(3)})`);
-        grad.addColorStop(0.6, `rgba(37, 99, 235, ${(baseAlpha * 0.1).toFixed(3)})`);
-        grad.addColorStop(1, "rgba(34, 197, 255, 0)");
+        // Translucent water-bubble fill (hollow center, soft glowing rim)
+        const grad = ctx.createRadialGradient(r.x, r.y, rad * 0.45, r.x, r.y, rad);
+        grad.addColorStop(0, "rgba(34, 197, 255, 0)");
+        grad.addColorStop(0.75, `rgba(34, 197, 255, ${(alpha * 0.14).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(34, 197, 255, ${(alpha * 0.35).toFixed(3)})`);
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(r.x, r.y, glowRadius, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
         ctx.fill();
 
-        // 4 concentric watery rings
-        const ringFactors = [1.0, 0.78, 0.56, 0.36];
-        for (let k = 0; k < ringFactors.length; k += 1) {
-          const rad = Math.max(4, r.maxRadius * eased * ringFactors[k]);
-          const ringAlpha = baseAlpha * (1 - k * 0.2);
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(34, 197, 255, ${ringAlpha.toFixed(3)})`;
-          ctx.lineWidth = Math.max(0.9, 1.9 - k * 0.3);
-          ctx.stroke();
-        }
+        // Single clean outer bubble rim
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(34, 197, 255, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Subtle specular water-bubble highlight arc
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, rad * 0.84, Math.PI * 1.12, Math.PI * 1.38);
+        ctx.strokeStyle = `rgba(234, 241, 255, ${(alpha * 0.7).toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = "round";
+        ctx.stroke();
       }
 
       if (showDebug && now - lastDebugSync > 120) {
