@@ -1,82 +1,1955 @@
 [
-  {"skill": "HTML", "category": "language", "est_hours": 8, "prerequisites": [], "projects": ["Build a semantic personal portfolio layout with accessible landmarks.", "Create a multi-section product landing form with native HTML5 validation."], "resources": [{"id": "html_mdn", "title": "HTML: HyperText Markup Language", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Web/HTML"}, {"id": "html_fcc", "title": "Responsive Web Design", "provider": "freeCodeCamp", "type": "course", "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/"}]},
-  {"skill": "CSS", "category": "language", "est_hours": 12, "prerequisites": ["HTML"], "projects": ["Build a responsive Flexbox and CSS Grid dashboard shell.", "Create a dark-mode component library with CSS custom properties."], "resources": [{"id": "css_mdn", "title": "CSS: Cascading Style Sheets", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Web/CSS"}, {"id": "css_w3", "title": "CSS Tutorial", "provider": "W3Schools", "type": "course", "url": "https://www.w3schools.com/css/"}]},
-  {"skill": "JavaScript", "category": "language", "est_hours": 24, "prerequisites": ["HTML", "CSS"], "projects": ["Build an interactive task board with localStorage persistence and filtering.", "Create a weather/GitHub profile fetcher using async/await and Fetch API."], "resources": [{"id": "js_mdn", "title": "JavaScript Guide", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript"}, {"id": "js_info", "title": "The Modern JavaScript Tutorial", "provider": "javascript.info", "type": "course", "url": "https://javascript.info/"}]},
-  {"skill": "TypeScript", "category": "language", "est_hours": 14, "prerequisites": ["JavaScript"], "projects": ["Convert a JavaScript REST client to strict TypeScript interfaces and generics.", "Build a type-safe form validator with discriminated unions."], "resources": [{"id": "ts_docs", "title": "TypeScript Handbook", "provider": "TypeScript", "type": "docs", "url": "https://www.typescriptlang.org/docs/"}, {"id": "ts_roadmap", "title": "TypeScript Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/typescript"}]},
-  {"skill": "React", "category": "framework", "est_hours": 22, "prerequisites": ["JavaScript"], "projects": ["Build a searchable job board with state hooks, filters, and detail pane.", "Create a multi-step wizard form with client-side validation and routing."], "resources": [{"id": "react_docs", "title": "React Official Documentation", "provider": "React", "type": "docs", "url": "https://react.dev/learn"}, {"id": "react_roadmap", "title": "React Developer Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/react"}]},
-  {"skill": "Node.js", "category": "framework", "est_hours": 18, "prerequisites": ["JavaScript"], "projects": ["Build a CLI log analyzer and file-watcher utility using Node streams.", "Create an asynchronous job queue worker with Node event emitters."], "resources": [{"id": "node_docs", "title": "Node.js Documentation", "provider": "Node.js", "type": "docs", "url": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs"}, {"id": "node_roadmap", "title": "Node.js Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/nodejs"}]},
-  {"skill": "Express.js", "category": "framework", "est_hours": 12, "prerequisites": ["Node.js"], "projects": ["Build a JWT-authenticated REST API with rate-limiting middleware.", "Create a URL shortener service with Express routers and error handlers."], "resources": [{"id": "express_docs", "title": "Express.js Guide", "provider": "Express", "type": "docs", "url": "https://expressjs.com/en/starter/installing.html"}, {"id": "express_mdn", "title": "Express/Node Introduction", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Learn/Server-side/Express_Nodejs"}]},
-  {"skill": "Next.js", "category": "framework", "est_hours": 16, "prerequisites": ["React", "TypeScript"], "projects": ["Build a server-rendered blog with dynamic routes and metadata.", "Create an authenticated SaaS starter using Next.js App Router."], "resources": [{"id": "next_docs", "title": "Next.js Learn", "provider": "Next.js", "type": "course", "url": "https://nextjs.org/learn"}, {"id": "next_ref", "title": "Next.js Docs", "provider": "Next.js", "type": "docs", "url": "https://nextjs.org/docs"}]},
-  {"skill": "Tailwind CSS", "category": "framework", "est_hours": 8, "prerequisites": ["CSS"], "projects": ["Replicate a dark-mode analytics dashboard using Tailwind utility classes.", "Build a responsive pricing and FAQ grid with custom theme tokens."], "resources": [{"id": "tw_docs", "title": "Tailwind CSS Documentation", "provider": "Tailwind CSS", "type": "docs", "url": "https://tailwindcss.com/docs"}]},
-  {"skill": "Angular", "category": "framework", "est_hours": 20, "prerequisites": ["TypeScript"], "projects": ["Build a reactive CRUD admin table with Angular services and RxJS.", "Create a multi-route student portal with route guards."], "resources": [{"id": "ng_docs", "title": "Angular Tutorials", "provider": "Angular", "type": "docs", "url": "https://angular.dev/tutorials"}, {"id": "ng_roadmap", "title": "Angular Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/angular"}]},
-  {"skill": "Vue.js", "category": "framework", "est_hours": 16, "prerequisites": ["JavaScript"], "projects": ["Build an interactive expense tracker with Vue Composition API.", "Create a kanban task board with reusable Vue components."], "resources": [{"id": "vue_docs", "title": "Vue.js Guide", "provider": "Vue.js", "type": "docs", "url": "https://vuejs.org/guide/introduction.html"}, {"id": "vue_roadmap", "title": "Vue Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/vue"}]},
-  {"skill": "Python", "category": "language", "est_hours": 20, "prerequisites": [], "projects": ["Build a CSV/JSON data cleaner CLI with argparse and unit tests.", "Create a web scraper or API aggregator saving structured reports."], "resources": [{"id": "py_docs", "title": "The Python Tutorial", "provider": "Python.org", "type": "docs", "url": "https://docs.python.org/3/tutorial/"}, {"id": "py_cs50", "title": "CS50's Introduction to Programming with Python", "provider": "Harvard CS50", "type": "course", "url": "https://cs50.harvard.edu/python/"}]},
-  {"skill": "Flask", "category": "framework", "est_hours": 12, "prerequisites": ["Python"], "projects": ["Build a blueprint-structured REST API with JWT auth and Pydantic validation.", "Create a file-upload microservice with error handling and pytest coverage."], "resources": [{"id": "flask_docs", "title": "Flask Documentation", "provider": "Pallets", "type": "docs", "url": "https://flask.palletsprojects.com/"}]},
-  {"skill": "Django", "category": "framework", "est_hours": 18, "prerequisites": ["Python", "SQL"], "projects": ["Build a role-based placement portal using Django ORM and admin.", "Create a RESTful API with Django REST Framework and pagination."], "resources": [{"id": "django_docs", "title": "Django Documentation", "provider": "Django", "type": "docs", "url": "https://docs.djangoproject.com/en/stable/intro/tutorial01/"}]},
-  {"skill": "FastAPI", "category": "framework", "est_hours": 10, "prerequisites": ["Python"], "projects": ["Build an async ML inference API with Pydantic schemas and OpenAPI docs.", "Create a CRUD microservice with dependency injection and pytest."], "resources": [{"id": "fastapi_docs", "title": "FastAPI Tutorial", "provider": "FastAPI", "type": "docs", "url": "https://fastapi.tiangolo.com/tutorial/"}]},
-  {"skill": "Java", "category": "language", "est_hours": 24, "prerequisites": [], "projects": ["Build a multithreaded bank-account simulator using Java Collections and Streams.", "Create an OOP library management CLI with JUnit tests."], "resources": [{"id": "java_docs", "title": "Dev.java Learn", "provider": "Oracle", "type": "docs", "url": "https://dev.java/learn/"}, {"id": "java_roadmap", "title": "Java Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/java"}]},
-  {"skill": "Spring Boot", "category": "framework", "est_hours": 20, "prerequisites": ["Java", "SQL"], "projects": ["Build a Spring Boot REST API with Spring Data JPA and PostgreSQL.", "Implement JWT security and validation in a Spring Boot microservice."], "resources": [{"id": "spring_docs", "title": "Spring Boot Guides", "provider": "Spring", "type": "docs", "url": "https://spring.io/guides"}, {"id": "spring_roadmap", "title": "Spring Boot Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/spring-boot"}]},
-  {"skill": "C", "category": "language", "est_hours": 20, "prerequisites": [], "projects": ["Implement a custom dynamic array and hash map in C with zero memory leaks.", "Build a mini Unix shell supporting pipes and redirection."], "resources": [{"id": "c_cs50", "title": "CS50x Introduction to Computer Science", "provider": "Harvard CS50", "type": "course", "url": "https://cs50.harvard.edu/x/"}, {"id": "c_w3", "title": "C Tutorial", "provider": "W3Schools", "type": "course", "url": "https://www.w3schools.com/c/"}]},
-  {"skill": "C++", "category": "language", "est_hours": 24, "prerequisites": [], "projects": ["Build an LRU cache and graph shortest-path library using C++ STL.", "Create a multi-threaded producer-consumer benchmark in modern C++."], "resources": [{"id": "cpp_ref", "title": "Learn C++", "provider": "learncpp.com", "type": "course", "url": "https://www.learncpp.com/"}, {"id": "cpp_roadmap", "title": "C++ Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/cpp"}]},
-  {"skill": "C#", "category": "language", "est_hours": 20, "prerequisites": [], "projects": ["Build a .NET Minimal API with Entity Framework Core.", "Create a LINQ-based log analytics console tool with xUnit tests."], "resources": [{"id": "cs_docs", "title": "C# Documentation", "provider": "Microsoft Learn", "type": "docs", "url": "https://learn.microsoft.com/en-us/dotnet/csharp/"}]},
-  {"skill": "Go", "category": "language", "est_hours": 18, "prerequisites": [], "projects": ["Build a concurrent HTTP health checker using goroutines and channels.", "Create a lightweight JSON REST API in Go net/http with unit tests."], "resources": [{"id": "go_tour", "title": "A Tour of Go", "provider": "Go.dev", "type": "course", "url": "https://go.dev/tour/"}, {"id": "go_roadmap", "title": "Go Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/golang"}]},
-  {"skill": "Kotlin", "category": "language", "est_hours": 16, "prerequisites": [], "projects": ["Build a coroutine-based API client with Kotlin data classes.", "Create a clean-architecture Android notes app in Kotlin."], "resources": [{"id": "kt_docs", "title": "Kotlin Documentation", "provider": "JetBrains", "type": "docs", "url": "https://kotlinlang.org/docs/home.html"}]},
-  {"skill": "Swift", "category": "language", "est_hours": 18, "prerequisites": [], "projects": ["Build a SwiftUI habit tracker with local persistence.", "Create an async/await weather client using Swift URLSession."], "resources": [{"id": "swift_docs", "title": "The Swift Programming Language", "provider": "Swift.org", "type": "docs", "url": "https://docs.swift.org/swift-book/"}]},
-  {"skill": "R", "category": "language", "est_hours": 14, "prerequisites": [], "projects": ["Perform exploratory data analysis and ggplot2 visualizations on placement data.", "Build an R Markdown statistical report with regression diagnostics."], "resources": [{"id": "r_docs", "title": "R for Data Science (2e)", "provider": "r4ds", "type": "course", "url": "https://r4ds.hadley.nz/"}]},
-  {"skill": "Scala", "category": "language", "est_hours": 18, "prerequisites": ["Java"], "projects": ["Build a functional ETL transformation pipeline using Scala collections.", "Write a Spark word-count and aggregation job in Scala."], "resources": [{"id": "scala_docs", "title": "Scala 3 Book", "provider": "Scala-lang", "type": "docs", "url": "https://docs.scala-lang.org/scala3/book/introduction.html"}]},
-  {"skill": "Bash", "category": "language", "est_hours": 8, "prerequisites": ["Linux"], "projects": ["Write an automated backup and log-rotation bash script with cron.", "Create a project bootstrapper script checking tool versions and env vars."], "resources": [{"id": "bash_gnu", "title": "GNU Bash Manual", "provider": "GNU", "type": "docs", "url": "https://www.gnu.org/software/bash/manual/"}]},
-  {"skill": "SQL", "category": "database", "est_hours": 16, "prerequisites": [], "projects": ["Design a normalized 5-table e-commerce schema with joins, CTEs, and window functions.", "Write analytical queries computing cohort retention and top-N rankings."], "resources": [{"id": "sql_w3", "title": "SQL Tutorial", "provider": "W3Schools", "type": "course", "url": "https://www.w3schools.com/sql/"}, {"id": "sql_roadmap", "title": "SQL Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/sql"}]},
-  {"skill": "PostgreSQL", "category": "database", "est_hours": 12, "prerequisites": ["SQL"], "projects": ["Optimize slow joins using EXPLAIN ANALYZE and composite B-tree indexes.", "Implement full-text search and JSONB queries in PostgreSQL."], "resources": [{"id": "pg_docs", "title": "PostgreSQL Tutorial", "provider": "PostgreSQL", "type": "docs", "url": "https://www.postgresql.org/docs/current/tutorial.html"}, {"id": "pg_roadmap", "title": "PostgreSQL DBA Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/postgresql-dba"}]},
-  {"skill": "MySQL", "category": "database", "est_hours": 10, "prerequisites": ["SQL"], "projects": ["Build a transactional inventory schema with foreign keys and stored procedures.", "Benchmark indexed vs unindexed lookups on 100k synthetic rows."], "resources": [{"id": "mysql_docs", "title": "MySQL Tutorial", "provider": "W3Schools", "type": "course", "url": "https://www.w3schools.com/mysql/"}]},
-  {"skill": "NoSQL", "category": "database", "est_hours": 10, "prerequisites": [], "projects": ["Model a social feed and user-profile schema comparing embedding vs referencing.", "Build a caching + document persistence layer with TTL indexes."], "resources": [{"id": "nosql_mongo", "title": "NoSQL Databases Explained", "provider": "MongoDB", "type": "docs", "url": "https://www.mongodb.com/resources/basics/databases/nosql-explained"}]},
-  {"skill": "MongoDB", "category": "database", "est_hours": 12, "prerequisites": ["NoSQL"], "projects": ["Write an aggregation pipeline computing per-student skill progress and trends.", "Build a Flask/Node CRUD service with compound unique indexes in MongoDB."], "resources": [{"id": "mongo_docs", "title": "MongoDB Manual", "provider": "MongoDB", "type": "docs", "url": "https://www.mongodb.com/docs/manual/"}, {"id": "mongo_roadmap", "title": "MongoDB Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/mongodb"}]},
-  {"skill": "Redis", "category": "database", "est_hours": 8, "prerequisites": [], "projects": ["Implement a sliding-window API rate limiter backed by Redis.", "Cache expensive database queries with cache-aside invalidation."], "resources": [{"id": "redis_docs", "title": "Redis Documentation", "provider": "Redis", "type": "docs", "url": "https://redis.io/docs/latest/"}, {"id": "redis_roadmap", "title": "Redis Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/redis"}]},
-  {"skill": "Snowflake", "category": "database", "est_hours": 12, "prerequisites": ["SQL"], "projects": ["Load CSV/Parquet datasets into Snowflake stages and query with virtual warehouses.", "Build a star-schema analytics layer with time-travel queries."], "resources": [{"id": "sf_docs", "title": "Snowflake Documentation", "provider": "Snowflake", "type": "docs", "url": "https://docs.snowflake.com/"}]},
-  {"skill": "REST API", "category": "concept", "est_hours": 10, "prerequisites": [], "projects": ["Design an OpenAPI 3.0 spec with pagination, filtering, and standard error shapes.", "Build and test a 5-endpoint REST API with Postman/curl assertions."], "resources": [{"id": "rest_mdn", "title": "HTTP & REST Overview", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"}, {"id": "rest_roadmap", "title": "API Design Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/api-design"}]},
-  {"skill": "GraphQL", "category": "concept", "est_hours": 10, "prerequisites": ["REST API"], "projects": ["Build a GraphQL schema with nested resolvers and DataLoader batching.", "Consume a GraphQL API from React with typed queries and mutations."], "resources": [{"id": "gql_docs", "title": "GraphQL Introduction", "provider": "GraphQL.org", "type": "docs", "url": "https://graphql.org/learn/"}, {"id": "gql_roadmap", "title": "GraphQL Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/graphql"}]},
-  {"skill": "Git", "category": "tool", "est_hours": 6, "prerequisites": [], "projects": ["Practice feature-branching, interactive rebase, and resolving merge conflicts.", "Set up conventional commits and a clean .gitignore for a full-stack repo."], "resources": [{"id": "git_book", "title": "Pro Git Book", "provider": "Git", "type": "docs", "url": "https://git-scm.com/book/en/v2"}, {"id": "git_roadmap", "title": "Git & GitHub Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/git-github"}]},
-  {"skill": "GitHub", "category": "tool", "est_hours": 5, "prerequisites": ["Git"], "projects": ["Configure branch protection, PR templates, and GitHub Actions CI checks.", "Publish a documented project portfolio with releases and README badges."], "resources": [{"id": "gh_docs", "title": "GitHub Docs", "provider": "GitHub", "type": "docs", "url": "https://docs.github.com/en/get-started"}]},
-  {"skill": "GitLab", "category": "tool", "est_hours": 6, "prerequisites": ["Git"], "projects": ["Write a .gitlab-ci.yml pipeline running lint, test, and build stages.", "Manage merge requests and container registry artifacts in GitLab."], "resources": [{"id": "gl_docs", "title": "GitLab CI/CD Docs", "provider": "GitLab", "type": "docs", "url": "https://docs.gitlab.com/ee/ci/"}]},
-  {"skill": "Docker", "category": "cloud/devops", "est_hours": 14, "prerequisites": ["Linux"], "projects": ["Write a multi-stage Dockerfile for a Flask + React app under 200 MB.", "Orchestrate backend, frontend, and MongoDB locally using Docker Compose."], "resources": [{"id": "docker_docs", "title": "Docker Get Started", "provider": "Docker", "type": "docs", "url": "https://docs.docker.com/get-started/"}, {"id": "docker_roadmap", "title": "Docker Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/docker"}]},
-  {"skill": "Kubernetes", "category": "cloud/devops", "est_hours": 18, "prerequisites": ["Docker"], "projects": ["Deploy a stateless API with Deployments, Services, and readiness probes.", "Configure ConfigMaps, Secrets, and HorizontalPodAutoscaler manifests."], "resources": [{"id": "k8s_docs", "title": "Kubernetes Basics", "provider": "Kubernetes", "type": "docs", "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/"}, {"id": "k8s_roadmap", "title": "Kubernetes Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/kubernetes"}]},
-  {"skill": "AWS", "category": "cloud/devops", "est_hours": 20, "prerequisites": ["Linux"], "projects": ["Deploy a containerized web API behind an Application Load Balancer with S3 static assets.", "Configure least-privilege IAM roles, VPC subnets, and CloudWatch alarms."], "resources": [{"id": "aws_docs", "title": "AWS Getting Started", "provider": "AWS", "type": "docs", "url": "https://aws.amazon.com/getting-started/"}, {"id": "aws_roadmap", "title": "AWS Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/aws"}]},
-  {"skill": "Microsoft Azure", "category": "cloud/devops", "est_hours": 16, "prerequisites": ["Linux"], "projects": ["Deploy a container app to Azure App Service with Managed Identity.", "Configure Azure Blob Storage and Monitor alerts."], "resources": [{"id": "az_docs", "title": "Azure Fundamentals", "provider": "Microsoft Learn", "type": "course", "url": "https://learn.microsoft.com/en-us/training/azure/"}]},
-  {"skill": "Google Cloud", "category": "cloud/devops", "est_hours": 16, "prerequisites": ["Linux"], "projects": ["Deploy a Flask API to Cloud Run with Cloud Build triggers.", "Set up Cloud Storage buckets and IAM service accounts."], "resources": [{"id": "gcp_docs", "title": "Google Cloud Documentation", "provider": "Google Cloud", "type": "docs", "url": "https://cloud.google.com/docs"}]},
-  {"skill": "CI/CD", "category": "cloud/devops", "est_hours": 10, "prerequisites": ["Git"], "projects": ["Automate pytest + Vite build checks on every pull request with GitHub Actions.", "Add Docker image build, tag, and push steps to a CI workflow."], "resources": [{"id": "cicd_gh", "title": "GitHub Actions Quickstart", "provider": "GitHub", "type": "docs", "url": "https://docs.github.com/en/actions/quickstart"}, {"id": "cicd_roadmap", "title": "DevOps Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/devops"}]},
-  {"skill": "Jenkins", "category": "cloud/devops", "est_hours": 10, "prerequisites": ["CI/CD", "Git"], "projects": ["Write a declarative Jenkinsfile with build, test, and archive stages.", "Run Jenkins agents inside Docker containers."], "resources": [{"id": "jenkins_docs", "title": "Jenkins User Documentation", "provider": "Jenkins", "type": "docs", "url": "https://www.jenkins.io/doc/"}]},
-  {"skill": "Terraform", "category": "cloud/devops", "est_hours": 14, "prerequisites": ["AWS"], "projects": ["Provision a VPC, security group, and EC2/S3 stack using reusable Terraform modules.", "Configure remote state locking and plan/apply checks in CI."], "resources": [{"id": "tf_docs", "title": "Terraform Tutorials", "provider": "HashiCorp", "type": "docs", "url": "https://developer.hashicorp.com/terraform/tutorials"}, {"id": "tf_roadmap", "title": "Terraform Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/terraform"}]},
-  {"skill": "Ansible", "category": "cloud/devops", "est_hours": 10, "prerequisites": ["Linux"], "projects": ["Write an idempotent Ansible playbook to harden SSH and install Nginx.", "Manage multi-host inventories and encrypted Ansible Vault secrets."], "resources": [{"id": "ans_docs", "title": "Ansible Documentation", "provider": "Ansible", "type": "docs", "url": "https://docs.ansible.com/"}]},
-  {"skill": "Linux", "category": "cloud/devops", "est_hours": 14, "prerequisites": [], "projects": ["Set up systemd services, journalctl debugging, and UFW firewall rules.", "Practice process monitoring, permissions, and SSH key hardening."], "resources": [{"id": "linux_roadmap", "title": "Linux Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/linux"}, {"id": "linux_journey", "title": "Linux Journey", "provider": "Linux Journey", "type": "course", "url": "https://linuxjourney.com/"}]},
-  {"skill": "Nginx", "category": "cloud/devops", "est_hours": 6, "prerequisites": ["Linux"], "projects": ["Configure Nginx as a reverse proxy with gzip and rate limiting for Flask.", "Set up TLS termination and SPA fallback routing."], "resources": [{"id": "nginx_docs", "title": "Nginx Beginner's Guide", "provider": "NGINX", "type": "docs", "url": "https://nginx.org/en/docs/beginners_guide.html"}]},
-  {"skill": "Machine Learning", "category": "concept", "est_hours": 24, "prerequisites": ["Python"], "projects": ["Train and cross-validate a tabular classifier with leakage-free scikit-learn Pipelines.", "Perform error analysis, calibration curves, and SHAP feature explanations."], "resources": [{"id": "ml_crash", "title": "Machine Learning Crash Course", "provider": "Google", "type": "course", "url": "https://developers.google.com/machine-learning/crash-course"}, {"id": "ml_sk", "title": "scikit-learn User Guide", "provider": "scikit-learn", "type": "docs", "url": "https://scikit-learn.org/stable/user_guide.html"}]},
-  {"skill": "PyTorch", "category": "framework", "est_hours": 20, "prerequisites": ["Python", "Machine Learning"], "projects": ["Build a custom PyTorch Dataset and fine-tune a pretrained image classifier.", "Train a text classifier with learning-rate scheduling and validation early stopping."], "resources": [{"id": "pt_docs", "title": "PyTorch Tutorials", "provider": "PyTorch", "type": "docs", "url": "https://pytorch.org/tutorials/"}]},
-  {"skill": "TensorFlow", "category": "framework", "est_hours": 20, "prerequisites": ["Python", "Machine Learning"], "projects": ["Fine-tune a MobileNetV2/EfficientNet classifier using Keras data augmentation.", "Export a trained model to TFLite and benchmark CPU inference latency."], "resources": [{"id": "tf_keras", "title": "TensorFlow Keras Tutorials", "provider": "TensorFlow", "type": "docs", "url": "https://www.tensorflow.org/tutorials"}]},
-  {"skill": "Scikit-Learn", "category": "framework", "est_hours": 12, "prerequisites": ["Python", "Machine Learning"], "projects": ["Compare Logistic Regression, Random Forest, and Gradient Boosting with StratifiedKFold.", "Build a reusable preprocessing + model ColumnTransformer pipeline."], "resources": [{"id": "sk_docs", "title": "scikit-learn Getting Started", "provider": "scikit-learn", "type": "docs", "url": "https://scikit-learn.org/stable/getting_started.html"}]},
-  {"skill": "Pandas", "category": "framework", "est_hours": 10, "prerequisites": ["Python"], "projects": ["Clean, merge, and aggregate a messy 100k-row CSV dataset into summary KPIs.", "Build a time-series cohort analysis notebook with vectorized transforms."], "resources": [{"id": "pd_docs", "title": "Pandas 10 Minutes & User Guide", "provider": "Pandas", "type": "docs", "url": "https://pandas.pydata.org/docs/user_guide/10min.html"}]},
-  {"skill": "NumPy", "category": "framework", "est_hours": 8, "prerequisites": ["Python"], "projects": ["Implement cosine similarity and batch vector normalization in pure NumPy.", "Benchmark vectorized NumPy matrix operations against Python loops."], "resources": [{"id": "np_docs", "title": "NumPy Quickstart", "provider": "NumPy", "type": "docs", "url": "https://numpy.org/doc/stable/user/quickstart.html"}]},
-  {"skill": "Keras", "category": "framework", "est_hours": 12, "prerequisites": ["Python", "TensorFlow"], "projects": ["Build a two-phase transfer-learning image pipeline with callbacks.", "Compare a custom CNN against a pretrained backbone on validation F1."], "resources": [{"id": "keras_docs", "title": "Keras Developer Guides", "provider": "Keras", "type": "docs", "url": "https://keras.io/guides/"}]},
-  {"skill": "Power BI", "category": "tool", "est_hours": 12, "prerequisites": ["SQL"], "projects": ["Build an interactive placement and skill-demand dashboard with DAX measures.", "Model a star schema in Power Query with drill-through filters."], "resources": [{"id": "pbi_docs", "title": "Power BI Learning Path", "provider": "Microsoft Learn", "type": "course", "url": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi"}]},
-  {"skill": "Tableau", "category": "tool", "est_hours": 12, "prerequisites": ["SQL"], "projects": ["Create a multi-sheet executive sales & regional map workbook in Tableau Public.", "Build calculated fields, parameters, and cohort trend charts."], "resources": [{"id": "tab_docs", "title": "Tableau Get Started Tutorial", "provider": "Tableau", "type": "docs", "url": "https://help.tableau.com/current/guides/get-started-tutorial/en-us/get-started-tutorial-home.htm"}]},
-  {"skill": "Spark", "category": "framework", "est_hours": 16, "prerequisites": ["Python", "SQL"], "projects": ["Process partitioned Parquet logs with PySpark DataFrames and Spark SQL.", "Optimize shuffle partitions and broadcast joins on a large dataset."], "resources": [{"id": "spark_docs", "title": "Apache Spark Quick Start", "provider": "Apache Spark", "type": "docs", "url": "https://spark.apache.org/docs/latest/quick-start.html"}]},
-  {"skill": "Airflow", "category": "tool", "est_hours": 12, "prerequisites": ["Python", "SQL"], "projects": ["Author an Airflow DAG with retries, sensors, and TaskFlow API tasks.", "Schedule a daily ETL pipeline writing validated Parquet outputs."], "resources": [{"id": "af_docs", "title": "Apache Airflow Tutorial", "provider": "Apache Airflow", "type": "docs", "url": "https://airflow.apache.org/docs/apache-airflow/stable/tutorial/index.html"}]},
-  {"skill": "Selenium", "category": "tool", "est_hours": 10, "prerequisites": ["Python"], "projects": ["Write a Page-Object-Model UI test suite for login, form validation, and checkout.", "Run headless cross-browser regression checks in CI."], "resources": [{"id": "sel_docs", "title": "Selenium Documentation", "provider": "Selenium", "type": "docs", "url": "https://www.selenium.dev/documentation/"}]},
-  {"skill": "Playwright", "category": "tool", "est_hours": 10, "prerequisites": ["JavaScript"], "projects": ["Write end-to-end tests with auto-waiting, network mocking, and trace viewer.", "Test responsive mobile and desktop viewports in CI."], "resources": [{"id": "pw_docs", "title": "Playwright Getting Started", "provider": "Playwright", "type": "docs", "url": "https://playwright.dev/docs/intro"}]},
-  {"skill": "Cypress", "category": "tool", "est_hours": 10, "prerequisites": ["JavaScript"], "projects": ["Build an E2E suite intercepting API responses and asserting UI states.", "Automate auth flow and form error tests with Cypress."], "resources": [{"id": "cyp_docs", "title": "Cypress Documentation", "provider": "Cypress", "type": "docs", "url": "https://docs.cypress.io/"}]},
-  {"skill": "Pytest", "category": "tool", "est_hours": 6, "prerequisites": ["Python"], "projects": ["Write fixture-driven API integration tests with monkeypatch and parametrize.", "Enforce coverage thresholds and clean mocking in a Flask test suite."], "resources": [{"id": "pytest_docs", "title": "pytest Documentation", "provider": "pytest", "type": "docs", "url": "https://docs.pytest.org/en/stable/getting-started.html"}]},
-  {"skill": "Jest", "category": "tool", "est_hours": 6, "prerequisites": ["JavaScript"], "projects": ["Write unit tests for validation helpers, reducers, and async API clients.", "Mock fetch/axios calls and measure branch coverage."], "resources": [{"id": "jest_docs", "title": "Jest Getting Started", "provider": "Jest", "type": "docs", "url": "https://jestjs.io/docs/getting-started"}]},
-  {"skill": "React Native", "category": "framework", "est_hours": 18, "prerequisites": ["React", "JavaScript"], "projects": ["Build a cross-platform job tracker app with navigation and async storage.", "Create a mobile camera/profile card screen with responsive flex layouts."], "resources": [{"id": "rn_docs", "title": "React Native Basics", "provider": "React Native", "type": "docs", "url": "https://reactnative.dev/docs/getting-started"}]},
-  {"skill": "Flutter", "category": "framework", "est_hours": 18, "prerequisites": [], "projects": ["Build a multi-screen Material 3 study planner in Flutter & Dart.", "Integrate a REST API with FutureBuilder and local caching."], "resources": [{"id": "fl_docs", "title": "Flutter Documentation", "provider": "Flutter", "type": "docs", "url": "https://docs.flutter.dev/get-started/learn-more"}]},
-  {"skill": "Firebase", "category": "cloud/devops", "est_hours": 8, "prerequisites": [], "projects": ["Implement Firebase Auth + Firestore security rules for a student notes app.", "Deploy static hosting and real-time listeners."], "resources": [{"id": "fb_docs", "title": "Firebase Documentation", "provider": "Firebase", "type": "docs", "url": "https://firebase.google.com/docs"}]},
-  {"skill": "Splunk", "category": "tool", "est_hours": 10, "prerequisites": ["Linux"], "projects": ["Write SPL queries to detect brute-force SSH and anomalous HTTP 5xx spikes.", "Build a security operations alert dashboard in Splunk."], "resources": [{"id": "sp_docs", "title": "Splunk Documentation", "provider": "Splunk", "type": "docs", "url": "https://docs.splunk.com/"}]},
-  {"skill": "Cybersecurity", "category": "concept", "est_hours": 20, "prerequisites": ["Linux"], "projects": ["Audit a web app against OWASP Top 10 (XSS, CSRF, SQLi, broken auth).", "Run a local vulnerability scan and document remediation steps."], "resources": [{"id": "sec_owasp", "title": "OWASP Top Ten", "provider": "OWASP", "type": "docs", "url": "https://owasp.org/www-project-top-ten/"}, {"id": "sec_roadmap", "title": "Cyber Security Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/cyber-security"}]},
-  {"skill": "Data Structures", "category": "concept", "est_hours": 24, "prerequisites": [], "projects": ["Implement trees, heaps, tries, and union-find from scratch with tests.", "Solve 40 curated array, linked-list, stack, and graph problems."], "resources": [{"id": "dsa_roadmap", "title": "DSA Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/datastructures-and-algorithms"}]},
-  {"skill": "Algorithms", "category": "concept", "est_hours": 24, "prerequisites": ["Data Structures"], "projects": ["Implement BFS/DFS, Dijkstra, and dynamic programming templates.", "Benchmark sorting and binary-search variants on large inputs."], "resources": [{"id": "algo_vis", "title": "VisuAlgo", "provider": "VisuAlgo", "type": "practice", "url": "https://visualgo.net/en"}]},
-  {"skill": "System Design", "category": "concept", "est_hours": 16, "prerequisites": ["REST API", "SQL"], "projects": ["Design a rate-limited URL shortener and notification pipeline with diagrams.", "Write capacity estimations and caching/sharding trade-offs for a job board."], "resources": [{"id": "sd_primer", "title": "System Design Primer", "provider": "GitHub", "type": "docs", "url": "https://github.com/donnemartin/system-design-primer"}, {"id": "sd_roadmap", "title": "System Design Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/system-design"}]},
-  {"skill": "OOP", "category": "concept", "est_hours": 10, "prerequisites": [], "projects": ["Refactor a procedural script using SOLID principles and strategy pattern.", "Design a clean class hierarchy with composition over inheritance."], "resources": [{"id": "oop_mdn", "title": "Object-Oriented Programming Concepts", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Objects/Object-oriented_programming"}]},
-  {"skill": "Operating Systems", "category": "concept", "est_hours": 14, "prerequisites": ["Linux"], "projects": ["Simulate CPU scheduling algorithms and deadlock detection.", "Inspect virtual memory, threads, and mutex synchronization in code."], "resources": [{"id": "os_ostep", "title": "Operating Systems: Three Easy Pieces", "provider": "OSTEP", "type": "course", "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/"}]},
-  {"skill": "Computer Networks", "category": "concept", "est_hours": 12, "prerequisites": [], "projects": ["Capture and inspect DNS, TCP 3-way handshake, and TLS packets.", "Build a simple multi-client TCP/HTTP echo server."], "resources": [{"id": "cn_mdn", "title": "How the Web Works & HTTP", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/How_the_Web_works"}]},
-  {"skill": "DBMS", "category": "concept", "est_hours": 12, "prerequisites": ["SQL"], "projects": ["Normalize an unnormalized schema through 1NF, 2NF, 3NF, and BCNF.", "Demonstrate ACID transactions and isolation anomalies in PostgreSQL."], "resources": [{"id": "dbms_pg", "title": "Database Transactions & Concurrency", "provider": "PostgreSQL", "type": "docs", "url": "https://www.postgresql.org/docs/current/mvcc.html"}]},
-  {"skill": "OAuth & JWT", "category": "concept", "est_hours": 8, "prerequisites": ["REST API"], "projects": ["Implement short-lived JWT access tokens with bcrypt password hashing.", "Add role-based route guards and token revocation checks."], "resources": [{"id": "jwt_intro", "title": "JWT Introduction", "provider": "jwt.io", "type": "docs", "url": "https://jwt.io/introduction"}]},
-  {"skill": "WebSockets", "category": "concept", "est_hours": 8, "prerequisites": ["REST API"], "projects": ["Build a real-time room chat or live telemetry stream with Socket.IO.", "Handle reconnects, heartbeats, and room authorization."], "resources": [{"id": "ws_mdn", "title": "The WebSocket API", "provider": "MDN Web Docs", "type": "docs", "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"}]},
-  {"skill": "Unit Testing", "category": "concept", "est_hours": 8, "prerequisites": [], "projects": ["Write isolated unit tests with boundary cases and dependency mocks.", "Integrate test coverage reporting into local pre-commit checks."], "resources": [{"id": "ut_roadmap", "title": "QA & Testing Roadmap", "provider": "roadmap.sh", "type": "practice", "url": "https://roadmap.sh/qa"}]}
+  {
+    "skill": "HTML",
+    "category": "language",
+    "est_hours": 8,
+    "prerequisites": [],
+    "projects": [
+      "Build a semantic personal portfolio layout with accessible landmarks.",
+      "Create a multi-section product landing form with native HTML5 validation."
+    ],
+    "resources": [
+      {
+        "id": "html_mdn",
+        "title": "HTML: HyperText Markup Language",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML"
+      },
+      {
+        "id": "html_fcc",
+        "title": "Responsive Web Design",
+        "provider": "freeCodeCamp",
+        "type": "course",
+        "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "CSS",
+    "category": "language",
+    "est_hours": 12,
+    "prerequisites": [
+      "HTML"
+    ],
+    "projects": [
+      "Build a responsive Flexbox and CSS Grid dashboard shell.",
+      "Create a dark-mode component library with CSS custom properties."
+    ],
+    "resources": [
+      {
+        "id": "css_mdn",
+        "title": "CSS: Cascading Style Sheets",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS"
+      },
+      {
+        "id": "css_w3",
+        "title": "CSS Tutorial",
+        "provider": "W3Schools",
+        "type": "course",
+        "url": "https://www.w3schools.com/css/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "JavaScript",
+    "category": "language",
+    "est_hours": 24,
+    "prerequisites": [
+      "HTML",
+      "CSS"
+    ],
+    "projects": [
+      "Build an interactive task board with localStorage persistence and filtering.",
+      "Create a weather/GitHub profile fetcher using async/await and Fetch API."
+    ],
+    "resources": [
+      {
+        "id": "js_mdn",
+        "title": "JavaScript Guide",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript"
+      },
+      {
+        "id": "js_info",
+        "title": "The Modern JavaScript Tutorial",
+        "provider": "javascript.info",
+        "type": "course",
+        "url": "https://javascript.info/"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "TypeScript",
+    "category": "language",
+    "est_hours": 14,
+    "prerequisites": [
+      "JavaScript"
+    ],
+    "projects": [
+      "Convert a JavaScript REST client to strict TypeScript interfaces and generics.",
+      "Build a type-safe form validator with discriminated unions."
+    ],
+    "resources": [
+      {
+        "id": "ts_docs",
+        "title": "TypeScript Handbook",
+        "provider": "TypeScript",
+        "type": "docs",
+        "url": "https://www.typescriptlang.org/docs/"
+      },
+      {
+        "id": "ts_roadmap",
+        "title": "TypeScript Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/typescript"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "React",
+    "category": "framework",
+    "est_hours": 22,
+    "prerequisites": [
+      "JavaScript"
+    ],
+    "projects": [
+      "Build a searchable job board with state hooks, filters, and detail pane.",
+      "Create a multi-step wizard form with client-side validation and routing."
+    ],
+    "resources": [
+      {
+        "id": "react_docs",
+        "title": "React Official Documentation",
+        "provider": "React",
+        "type": "docs",
+        "url": "https://react.dev/learn"
+      },
+      {
+        "id": "react_roadmap",
+        "title": "React Developer Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/react"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Node.js",
+    "category": "framework",
+    "est_hours": 18,
+    "prerequisites": [
+      "JavaScript"
+    ],
+    "projects": [
+      "Build a CLI log analyzer and file-watcher utility using Node streams.",
+      "Create an asynchronous job queue worker with Node event emitters."
+    ],
+    "resources": [
+      {
+        "id": "node_docs",
+        "title": "Node.js Documentation",
+        "provider": "Node.js",
+        "type": "docs",
+        "url": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs"
+      },
+      {
+        "id": "node_roadmap",
+        "title": "Node.js Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/nodejs"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Express.js",
+    "category": "framework",
+    "est_hours": 12,
+    "prerequisites": [
+      "Node.js"
+    ],
+    "projects": [
+      "Build a JWT-authenticated REST API with rate-limiting middleware.",
+      "Create a URL shortener service with Express routers and error handlers."
+    ],
+    "resources": [
+      {
+        "id": "express_docs",
+        "title": "Express.js Guide",
+        "provider": "Express",
+        "type": "docs",
+        "url": "https://expressjs.com/en/starter/installing.html"
+      },
+      {
+        "id": "express_mdn",
+        "title": "Express/Node Introduction",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn/Server-side/Express_Nodejs"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Next.js",
+    "category": "framework",
+    "est_hours": 16,
+    "prerequisites": [
+      "React",
+      "TypeScript"
+    ],
+    "projects": [
+      "Build a server-rendered blog with dynamic routes and metadata.",
+      "Create an authenticated SaaS starter using Next.js App Router."
+    ],
+    "resources": [
+      {
+        "id": "next_docs",
+        "title": "Next.js Learn",
+        "provider": "Next.js",
+        "type": "course",
+        "url": "https://nextjs.org/learn"
+      },
+      {
+        "id": "next_ref",
+        "title": "Next.js Docs",
+        "provider": "Next.js",
+        "type": "docs",
+        "url": "https://nextjs.org/docs"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Tailwind CSS",
+    "category": "framework",
+    "est_hours": 8,
+    "prerequisites": [
+      "CSS"
+    ],
+    "projects": [
+      "Replicate a dark-mode analytics dashboard using Tailwind utility classes.",
+      "Build a responsive pricing and FAQ grid with custom theme tokens."
+    ],
+    "resources": [
+      {
+        "id": "tw_docs",
+        "title": "Tailwind CSS Documentation",
+        "provider": "Tailwind CSS",
+        "type": "docs",
+        "url": "https://tailwindcss.com/docs"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Angular",
+    "category": "framework",
+    "est_hours": 20,
+    "prerequisites": [
+      "TypeScript"
+    ],
+    "projects": [
+      "Build a reactive CRUD admin table with Angular services and RxJS.",
+      "Create a multi-route student portal with route guards."
+    ],
+    "resources": [
+      {
+        "id": "ng_docs",
+        "title": "Angular Tutorials",
+        "provider": "Angular",
+        "type": "docs",
+        "url": "https://angular.dev/tutorials"
+      },
+      {
+        "id": "ng_roadmap",
+        "title": "Angular Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/angular"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Vue.js",
+    "category": "framework",
+    "est_hours": 16,
+    "prerequisites": [
+      "JavaScript"
+    ],
+    "projects": [
+      "Build an interactive expense tracker with Vue Composition API.",
+      "Create a kanban task board with reusable Vue components."
+    ],
+    "resources": [
+      {
+        "id": "vue_docs",
+        "title": "Vue.js Guide",
+        "provider": "Vue.js",
+        "type": "docs",
+        "url": "https://vuejs.org/guide/introduction.html"
+      },
+      {
+        "id": "vue_roadmap",
+        "title": "Vue Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/vue"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Python",
+    "category": "language",
+    "est_hours": 20,
+    "prerequisites": [],
+    "projects": [
+      "Build a CSV/JSON data cleaner CLI with argparse and unit tests.",
+      "Create a web scraper or API aggregator saving structured reports."
+    ],
+    "resources": [
+      {
+        "id": "py_docs",
+        "title": "The Python Tutorial",
+        "provider": "Python.org",
+        "type": "docs",
+        "url": "https://docs.python.org/3/tutorial/"
+      },
+      {
+        "id": "py_cs50",
+        "title": "CS50's Introduction to Programming with Python",
+        "provider": "Harvard CS50",
+        "type": "course",
+        "url": "https://cs50.harvard.edu/python/"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Flask",
+    "category": "framework",
+    "est_hours": 12,
+    "prerequisites": [
+      "Python"
+    ],
+    "projects": [
+      "Build a blueprint-structured REST API with JWT auth and Pydantic validation.",
+      "Create a file-upload microservice with error handling and pytest coverage."
+    ],
+    "resources": [
+      {
+        "id": "flask_docs",
+        "title": "Flask Documentation",
+        "provider": "Pallets",
+        "type": "docs",
+        "url": "https://flask.palletsprojects.com/"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Django",
+    "category": "framework",
+    "est_hours": 18,
+    "prerequisites": [
+      "Python",
+      "SQL"
+    ],
+    "projects": [
+      "Build a role-based placement portal using Django ORM and admin.",
+      "Create a RESTful API with Django REST Framework and pagination."
+    ],
+    "resources": [
+      {
+        "id": "django_docs",
+        "title": "Django Documentation",
+        "provider": "Django",
+        "type": "docs",
+        "url": "https://docs.djangoproject.com/en/stable/intro/tutorial01/"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "FastAPI",
+    "category": "framework",
+    "est_hours": 10,
+    "prerequisites": [
+      "Python"
+    ],
+    "projects": [
+      "Build an async ML inference API with Pydantic schemas and OpenAPI docs.",
+      "Create a CRUD microservice with dependency injection and pytest."
+    ],
+    "resources": [
+      {
+        "id": "fastapi_docs",
+        "title": "FastAPI Tutorial",
+        "provider": "FastAPI",
+        "type": "docs",
+        "url": "https://fastapi.tiangolo.com/tutorial/"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Java",
+    "category": "language",
+    "est_hours": 24,
+    "prerequisites": [],
+    "projects": [
+      "Build a multithreaded bank-account simulator using Java Collections and Streams.",
+      "Create an OOP library management CLI with JUnit tests."
+    ],
+    "resources": [
+      {
+        "id": "java_docs",
+        "title": "Dev.java Learn",
+        "provider": "Oracle",
+        "type": "docs",
+        "url": "https://dev.java/learn/"
+      },
+      {
+        "id": "java_roadmap",
+        "title": "Java Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/java"
+      }
+    ],
+    "ecosystem": "java"
+  },
+  {
+    "skill": "Spring Boot",
+    "category": "framework",
+    "est_hours": 20,
+    "prerequisites": [
+      "Java",
+      "SQL"
+    ],
+    "projects": [
+      "Build a Spring Boot REST API with Spring Data JPA and PostgreSQL.",
+      "Implement JWT security and validation in a Spring Boot microservice."
+    ],
+    "resources": [
+      {
+        "id": "spring_docs",
+        "title": "Spring Boot Guides",
+        "provider": "Spring",
+        "type": "docs",
+        "url": "https://spring.io/guides"
+      },
+      {
+        "id": "spring_roadmap",
+        "title": "Spring Boot Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/spring-boot"
+      }
+    ],
+    "ecosystem": "java"
+  },
+  {
+    "skill": "C",
+    "category": "language",
+    "est_hours": 20,
+    "prerequisites": [],
+    "projects": [
+      "Implement a custom dynamic array and hash map in C with zero memory leaks.",
+      "Build a mini Unix shell supporting pipes and redirection."
+    ],
+    "resources": [
+      {
+        "id": "c_cs50",
+        "title": "CS50x Introduction to Computer Science",
+        "provider": "Harvard CS50",
+        "type": "course",
+        "url": "https://cs50.harvard.edu/x/"
+      },
+      {
+        "id": "c_w3",
+        "title": "C Tutorial",
+        "provider": "W3Schools",
+        "type": "course",
+        "url": "https://www.w3schools.com/c/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "C++",
+    "category": "language",
+    "est_hours": 24,
+    "prerequisites": [],
+    "projects": [
+      "Build an LRU cache and graph shortest-path library using C++ STL.",
+      "Create a multi-threaded producer-consumer benchmark in modern C++."
+    ],
+    "resources": [
+      {
+        "id": "cpp_ref",
+        "title": "Learn C++",
+        "provider": "learncpp.com",
+        "type": "course",
+        "url": "https://www.learncpp.com/"
+      },
+      {
+        "id": "cpp_roadmap",
+        "title": "C++ Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/cpp"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "C#",
+    "category": "language",
+    "est_hours": 20,
+    "prerequisites": [],
+    "projects": [
+      "Build a .NET Minimal API with Entity Framework Core.",
+      "Create a LINQ-based log analytics console tool with xUnit tests."
+    ],
+    "resources": [
+      {
+        "id": "cs_docs",
+        "title": "C# Documentation",
+        "provider": "Microsoft Learn",
+        "type": "docs",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/"
+      }
+    ],
+    "ecosystem": "dotnet"
+  },
+  {
+    "skill": "Go",
+    "category": "language",
+    "est_hours": 18,
+    "prerequisites": [],
+    "projects": [
+      "Build a concurrent HTTP health checker using goroutines and channels.",
+      "Create a lightweight JSON REST API in Go net/http with unit tests."
+    ],
+    "resources": [
+      {
+        "id": "go_tour",
+        "title": "A Tour of Go",
+        "provider": "Go.dev",
+        "type": "course",
+        "url": "https://go.dev/tour/"
+      },
+      {
+        "id": "go_roadmap",
+        "title": "Go Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/golang"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Kotlin",
+    "category": "language",
+    "est_hours": 16,
+    "prerequisites": [],
+    "projects": [
+      "Build a coroutine-based API client with Kotlin data classes.",
+      "Create a clean-architecture Android notes app in Kotlin."
+    ],
+    "resources": [
+      {
+        "id": "kt_docs",
+        "title": "Kotlin Documentation",
+        "provider": "JetBrains",
+        "type": "docs",
+        "url": "https://kotlinlang.org/docs/home.html"
+      }
+    ],
+    "ecosystem": "java"
+  },
+  {
+    "skill": "Swift",
+    "category": "language",
+    "est_hours": 18,
+    "prerequisites": [],
+    "projects": [
+      "Build a SwiftUI habit tracker with local persistence.",
+      "Create an async/await weather client using Swift URLSession."
+    ],
+    "resources": [
+      {
+        "id": "swift_docs",
+        "title": "The Swift Programming Language",
+        "provider": "Swift.org",
+        "type": "docs",
+        "url": "https://docs.swift.org/swift-book/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "R",
+    "category": "language",
+    "est_hours": 14,
+    "prerequisites": [],
+    "projects": [
+      "Perform exploratory data analysis and ggplot2 visualizations on placement data.",
+      "Build an R Markdown statistical report with regression diagnostics."
+    ],
+    "resources": [
+      {
+        "id": "r_docs",
+        "title": "R for Data Science (2e)",
+        "provider": "r4ds",
+        "type": "course",
+        "url": "https://r4ds.hadley.nz/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Scala",
+    "category": "language",
+    "est_hours": 18,
+    "prerequisites": [
+      "Java"
+    ],
+    "projects": [
+      "Build a functional ETL transformation pipeline using Scala collections.",
+      "Write a Spark word-count and aggregation job in Scala."
+    ],
+    "resources": [
+      {
+        "id": "scala_docs",
+        "title": "Scala 3 Book",
+        "provider": "Scala-lang",
+        "type": "docs",
+        "url": "https://docs.scala-lang.org/scala3/book/introduction.html"
+      }
+    ],
+    "ecosystem": "java"
+  },
+  {
+    "skill": "Bash",
+    "category": "language",
+    "est_hours": 8,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Write an automated backup and log-rotation bash script with cron.",
+      "Create a project bootstrapper script checking tool versions and env vars."
+    ],
+    "resources": [
+      {
+        "id": "bash_gnu",
+        "title": "GNU Bash Manual",
+        "provider": "GNU",
+        "type": "docs",
+        "url": "https://www.gnu.org/software/bash/manual/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "SQL",
+    "category": "database",
+    "est_hours": 16,
+    "prerequisites": [],
+    "projects": [
+      "Design a normalized 5-table e-commerce schema with joins, CTEs, and window functions.",
+      "Write analytical queries computing cohort retention and top-N rankings."
+    ],
+    "resources": [
+      {
+        "id": "sql_w3",
+        "title": "SQL Tutorial",
+        "provider": "W3Schools",
+        "type": "course",
+        "url": "https://www.w3schools.com/sql/"
+      },
+      {
+        "id": "sql_roadmap",
+        "title": "SQL Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/sql"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "PostgreSQL",
+    "category": "database",
+    "est_hours": 12,
+    "prerequisites": [
+      "SQL"
+    ],
+    "projects": [
+      "Optimize slow joins using EXPLAIN ANALYZE and composite B-tree indexes.",
+      "Implement full-text search and JSONB queries in PostgreSQL."
+    ],
+    "resources": [
+      {
+        "id": "pg_docs",
+        "title": "PostgreSQL Tutorial",
+        "provider": "PostgreSQL",
+        "type": "docs",
+        "url": "https://www.postgresql.org/docs/current/tutorial.html"
+      },
+      {
+        "id": "pg_roadmap",
+        "title": "PostgreSQL DBA Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/postgresql-dba"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "MySQL",
+    "category": "database",
+    "est_hours": 10,
+    "prerequisites": [
+      "SQL"
+    ],
+    "projects": [
+      "Build a transactional inventory schema with foreign keys and stored procedures.",
+      "Benchmark indexed vs unindexed lookups on 100k synthetic rows."
+    ],
+    "resources": [
+      {
+        "id": "mysql_docs",
+        "title": "MySQL Tutorial",
+        "provider": "W3Schools",
+        "type": "course",
+        "url": "https://www.w3schools.com/mysql/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "NoSQL",
+    "category": "database",
+    "est_hours": 10,
+    "prerequisites": [],
+    "projects": [
+      "Model a social feed and user-profile schema comparing embedding vs referencing.",
+      "Build a caching + document persistence layer with TTL indexes."
+    ],
+    "resources": [
+      {
+        "id": "nosql_mongo",
+        "title": "NoSQL Databases Explained",
+        "provider": "MongoDB",
+        "type": "docs",
+        "url": "https://www.mongodb.com/resources/basics/databases/nosql-explained"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "MongoDB",
+    "category": "database",
+    "est_hours": 12,
+    "prerequisites": [
+      "NoSQL"
+    ],
+    "projects": [
+      "Write an aggregation pipeline computing per-student skill progress and trends.",
+      "Build a Flask/Node CRUD service with compound unique indexes in MongoDB."
+    ],
+    "resources": [
+      {
+        "id": "mongo_docs",
+        "title": "MongoDB Manual",
+        "provider": "MongoDB",
+        "type": "docs",
+        "url": "https://www.mongodb.com/docs/manual/"
+      },
+      {
+        "id": "mongo_roadmap",
+        "title": "MongoDB Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/mongodb"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Redis",
+    "category": "database",
+    "est_hours": 8,
+    "prerequisites": [],
+    "projects": [
+      "Implement a sliding-window API rate limiter backed by Redis.",
+      "Cache expensive database queries with cache-aside invalidation."
+    ],
+    "resources": [
+      {
+        "id": "redis_docs",
+        "title": "Redis Documentation",
+        "provider": "Redis",
+        "type": "docs",
+        "url": "https://redis.io/docs/latest/"
+      },
+      {
+        "id": "redis_roadmap",
+        "title": "Redis Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/redis"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Snowflake",
+    "category": "database",
+    "est_hours": 12,
+    "prerequisites": [
+      "SQL"
+    ],
+    "projects": [
+      "Load CSV/Parquet datasets into Snowflake stages and query with virtual warehouses.",
+      "Build a star-schema analytics layer with time-travel queries."
+    ],
+    "resources": [
+      {
+        "id": "sf_docs",
+        "title": "Snowflake Documentation",
+        "provider": "Snowflake",
+        "type": "docs",
+        "url": "https://docs.snowflake.com/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "REST API",
+    "category": "concept",
+    "est_hours": 10,
+    "prerequisites": [],
+    "projects": [
+      "Design an OpenAPI 3.0 spec with pagination, filtering, and standard error shapes.",
+      "Build and test a 5-endpoint REST API with Postman/curl assertions."
+    ],
+    "resources": [
+      {
+        "id": "rest_mdn",
+        "title": "HTTP & REST Overview",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
+      },
+      {
+        "id": "rest_roadmap",
+        "title": "API Design Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/api-design"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "GraphQL",
+    "category": "concept",
+    "est_hours": 10,
+    "prerequisites": [
+      "REST API"
+    ],
+    "projects": [
+      "Build a GraphQL schema with nested resolvers and DataLoader batching.",
+      "Consume a GraphQL API from React with typed queries and mutations."
+    ],
+    "resources": [
+      {
+        "id": "gql_docs",
+        "title": "GraphQL Introduction",
+        "provider": "GraphQL.org",
+        "type": "docs",
+        "url": "https://graphql.org/learn/"
+      },
+      {
+        "id": "gql_roadmap",
+        "title": "GraphQL Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/graphql"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Git",
+    "category": "tool",
+    "est_hours": 6,
+    "prerequisites": [],
+    "projects": [
+      "Practice feature-branching, interactive rebase, and resolving merge conflicts.",
+      "Set up conventional commits and a clean .gitignore for a full-stack repo."
+    ],
+    "resources": [
+      {
+        "id": "git_book",
+        "title": "Pro Git Book",
+        "provider": "Git",
+        "type": "docs",
+        "url": "https://git-scm.com/book/en/v2"
+      },
+      {
+        "id": "git_roadmap",
+        "title": "Git & GitHub Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/git-github"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "GitHub",
+    "category": "tool",
+    "est_hours": 5,
+    "prerequisites": [
+      "Git"
+    ],
+    "projects": [
+      "Configure branch protection, PR templates, and GitHub Actions CI checks.",
+      "Publish a documented project portfolio with releases and README badges."
+    ],
+    "resources": [
+      {
+        "id": "gh_docs",
+        "title": "GitHub Docs",
+        "provider": "GitHub",
+        "type": "docs",
+        "url": "https://docs.github.com/en/get-started"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "GitLab",
+    "category": "tool",
+    "est_hours": 6,
+    "prerequisites": [
+      "Git"
+    ],
+    "projects": [
+      "Write a .gitlab-ci.yml pipeline running lint, test, and build stages.",
+      "Manage merge requests and container registry artifacts in GitLab."
+    ],
+    "resources": [
+      {
+        "id": "gl_docs",
+        "title": "GitLab CI/CD Docs",
+        "provider": "GitLab",
+        "type": "docs",
+        "url": "https://docs.gitlab.com/ee/ci/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Docker",
+    "category": "cloud/devops",
+    "est_hours": 14,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Write a multi-stage Dockerfile for a Flask + React app under 200 MB.",
+      "Orchestrate backend, frontend, and MongoDB locally using Docker Compose."
+    ],
+    "resources": [
+      {
+        "id": "docker_docs",
+        "title": "Docker Get Started",
+        "provider": "Docker",
+        "type": "docs",
+        "url": "https://docs.docker.com/get-started/"
+      },
+      {
+        "id": "docker_roadmap",
+        "title": "Docker Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/docker"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Kubernetes",
+    "category": "cloud/devops",
+    "est_hours": 18,
+    "prerequisites": [
+      "Docker"
+    ],
+    "projects": [
+      "Deploy a stateless API with Deployments, Services, and readiness probes.",
+      "Configure ConfigMaps, Secrets, and HorizontalPodAutoscaler manifests."
+    ],
+    "resources": [
+      {
+        "id": "k8s_docs",
+        "title": "Kubernetes Basics",
+        "provider": "Kubernetes",
+        "type": "docs",
+        "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/"
+      },
+      {
+        "id": "k8s_roadmap",
+        "title": "Kubernetes Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/kubernetes"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "AWS",
+    "category": "cloud/devops",
+    "est_hours": 20,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Deploy a containerized web API behind an Application Load Balancer with S3 static assets.",
+      "Configure least-privilege IAM roles, VPC subnets, and CloudWatch alarms."
+    ],
+    "resources": [
+      {
+        "id": "aws_docs",
+        "title": "AWS Getting Started",
+        "provider": "AWS",
+        "type": "docs",
+        "url": "https://aws.amazon.com/getting-started/"
+      },
+      {
+        "id": "aws_roadmap",
+        "title": "AWS Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/aws"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Microsoft Azure",
+    "category": "cloud/devops",
+    "est_hours": 16,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Deploy a container app to Azure App Service with Managed Identity.",
+      "Configure Azure Blob Storage and Monitor alerts."
+    ],
+    "resources": [
+      {
+        "id": "az_docs",
+        "title": "Azure Fundamentals",
+        "provider": "Microsoft Learn",
+        "type": "course",
+        "url": "https://learn.microsoft.com/en-us/training/azure/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Google Cloud",
+    "category": "cloud/devops",
+    "est_hours": 16,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Deploy a Flask API to Cloud Run with Cloud Build triggers.",
+      "Set up Cloud Storage buckets and IAM service accounts."
+    ],
+    "resources": [
+      {
+        "id": "gcp_docs",
+        "title": "Google Cloud Documentation",
+        "provider": "Google Cloud",
+        "type": "docs",
+        "url": "https://cloud.google.com/docs"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "CI/CD",
+    "category": "cloud/devops",
+    "est_hours": 10,
+    "prerequisites": [
+      "Git"
+    ],
+    "projects": [
+      "Automate pytest + Vite build checks on every pull request with GitHub Actions.",
+      "Add Docker image build, tag, and push steps to a CI workflow."
+    ],
+    "resources": [
+      {
+        "id": "cicd_gh",
+        "title": "GitHub Actions Quickstart",
+        "provider": "GitHub",
+        "type": "docs",
+        "url": "https://docs.github.com/en/actions/quickstart"
+      },
+      {
+        "id": "cicd_roadmap",
+        "title": "DevOps Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/devops"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Jenkins",
+    "category": "cloud/devops",
+    "est_hours": 10,
+    "prerequisites": [
+      "CI/CD",
+      "Git"
+    ],
+    "projects": [
+      "Write a declarative Jenkinsfile with build, test, and archive stages.",
+      "Run Jenkins agents inside Docker containers."
+    ],
+    "resources": [
+      {
+        "id": "jenkins_docs",
+        "title": "Jenkins User Documentation",
+        "provider": "Jenkins",
+        "type": "docs",
+        "url": "https://www.jenkins.io/doc/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Terraform",
+    "category": "cloud/devops",
+    "est_hours": 14,
+    "prerequisites": [
+      "AWS"
+    ],
+    "projects": [
+      "Provision a VPC, security group, and EC2/S3 stack using reusable Terraform modules.",
+      "Configure remote state locking and plan/apply checks in CI."
+    ],
+    "resources": [
+      {
+        "id": "tf_docs",
+        "title": "Terraform Tutorials",
+        "provider": "HashiCorp",
+        "type": "docs",
+        "url": "https://developer.hashicorp.com/terraform/tutorials"
+      },
+      {
+        "id": "tf_roadmap",
+        "title": "Terraform Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/terraform"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Ansible",
+    "category": "cloud/devops",
+    "est_hours": 10,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Write an idempotent Ansible playbook to harden SSH and install Nginx.",
+      "Manage multi-host inventories and encrypted Ansible Vault secrets."
+    ],
+    "resources": [
+      {
+        "id": "ans_docs",
+        "title": "Ansible Documentation",
+        "provider": "Ansible",
+        "type": "docs",
+        "url": "https://docs.ansible.com/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Linux",
+    "category": "cloud/devops",
+    "est_hours": 14,
+    "prerequisites": [],
+    "projects": [
+      "Set up systemd services, journalctl debugging, and UFW firewall rules.",
+      "Practice process monitoring, permissions, and SSH key hardening."
+    ],
+    "resources": [
+      {
+        "id": "linux_roadmap",
+        "title": "Linux Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/linux"
+      },
+      {
+        "id": "linux_journey",
+        "title": "Linux Journey",
+        "provider": "Linux Journey",
+        "type": "course",
+        "url": "https://linuxjourney.com/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Nginx",
+    "category": "cloud/devops",
+    "est_hours": 6,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Configure Nginx as a reverse proxy with gzip and rate limiting for Flask.",
+      "Set up TLS termination and SPA fallback routing."
+    ],
+    "resources": [
+      {
+        "id": "nginx_docs",
+        "title": "Nginx Beginner's Guide",
+        "provider": "NGINX",
+        "type": "docs",
+        "url": "https://nginx.org/en/docs/beginners_guide.html"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Machine Learning",
+    "category": "concept",
+    "est_hours": 24,
+    "prerequisites": [
+      "Python"
+    ],
+    "projects": [
+      "Train and cross-validate a tabular classifier with leakage-free scikit-learn Pipelines.",
+      "Perform error analysis, calibration curves, and SHAP feature explanations."
+    ],
+    "resources": [
+      {
+        "id": "ml_crash",
+        "title": "Machine Learning Crash Course",
+        "provider": "Google",
+        "type": "course",
+        "url": "https://developers.google.com/machine-learning/crash-course"
+      },
+      {
+        "id": "ml_sk",
+        "title": "scikit-learn User Guide",
+        "provider": "scikit-learn",
+        "type": "docs",
+        "url": "https://scikit-learn.org/stable/user_guide.html"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "PyTorch",
+    "category": "framework",
+    "est_hours": 20,
+    "prerequisites": [
+      "Python",
+      "Machine Learning"
+    ],
+    "projects": [
+      "Build a custom PyTorch Dataset and fine-tune a pretrained image classifier.",
+      "Train a text classifier with learning-rate scheduling and validation early stopping."
+    ],
+    "resources": [
+      {
+        "id": "pt_docs",
+        "title": "PyTorch Tutorials",
+        "provider": "PyTorch",
+        "type": "docs",
+        "url": "https://pytorch.org/tutorials/"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "TensorFlow",
+    "category": "framework",
+    "est_hours": 20,
+    "prerequisites": [
+      "Python",
+      "Machine Learning"
+    ],
+    "projects": [
+      "Fine-tune a MobileNetV2/EfficientNet classifier using Keras data augmentation.",
+      "Export a trained model to TFLite and benchmark CPU inference latency."
+    ],
+    "resources": [
+      {
+        "id": "tf_keras",
+        "title": "TensorFlow Keras Tutorials",
+        "provider": "TensorFlow",
+        "type": "docs",
+        "url": "https://www.tensorflow.org/tutorials"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Scikit-Learn",
+    "category": "framework",
+    "est_hours": 12,
+    "prerequisites": [
+      "Python",
+      "Machine Learning"
+    ],
+    "projects": [
+      "Compare Logistic Regression, Random Forest, and Gradient Boosting with StratifiedKFold.",
+      "Build a reusable preprocessing + model ColumnTransformer pipeline."
+    ],
+    "resources": [
+      {
+        "id": "sk_docs",
+        "title": "scikit-learn Getting Started",
+        "provider": "scikit-learn",
+        "type": "docs",
+        "url": "https://scikit-learn.org/stable/getting_started.html"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Pandas",
+    "category": "framework",
+    "est_hours": 10,
+    "prerequisites": [
+      "Python"
+    ],
+    "projects": [
+      "Clean, merge, and aggregate a messy 100k-row CSV dataset into summary KPIs.",
+      "Build a time-series cohort analysis notebook with vectorized transforms."
+    ],
+    "resources": [
+      {
+        "id": "pd_docs",
+        "title": "Pandas 10 Minutes & User Guide",
+        "provider": "Pandas",
+        "type": "docs",
+        "url": "https://pandas.pydata.org/docs/user_guide/10min.html"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "NumPy",
+    "category": "framework",
+    "est_hours": 8,
+    "prerequisites": [
+      "Python"
+    ],
+    "projects": [
+      "Implement cosine similarity and batch vector normalization in pure NumPy.",
+      "Benchmark vectorized NumPy matrix operations against Python loops."
+    ],
+    "resources": [
+      {
+        "id": "np_docs",
+        "title": "NumPy Quickstart",
+        "provider": "NumPy",
+        "type": "docs",
+        "url": "https://numpy.org/doc/stable/user/quickstart.html"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Keras",
+    "category": "framework",
+    "est_hours": 12,
+    "prerequisites": [
+      "Python",
+      "TensorFlow"
+    ],
+    "projects": [
+      "Build a two-phase transfer-learning image pipeline with callbacks.",
+      "Compare a custom CNN against a pretrained backbone on validation F1."
+    ],
+    "resources": [
+      {
+        "id": "keras_docs",
+        "title": "Keras Developer Guides",
+        "provider": "Keras",
+        "type": "docs",
+        "url": "https://keras.io/guides/"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Power BI",
+    "category": "tool",
+    "est_hours": 12,
+    "prerequisites": [
+      "SQL"
+    ],
+    "projects": [
+      "Build an interactive placement and skill-demand dashboard with DAX measures.",
+      "Model a star schema in Power Query with drill-through filters."
+    ],
+    "resources": [
+      {
+        "id": "pbi_docs",
+        "title": "Power BI Learning Path",
+        "provider": "Microsoft Learn",
+        "type": "course",
+        "url": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Tableau",
+    "category": "tool",
+    "est_hours": 12,
+    "prerequisites": [
+      "SQL"
+    ],
+    "projects": [
+      "Create a multi-sheet executive sales & regional map workbook in Tableau Public.",
+      "Build calculated fields, parameters, and cohort trend charts."
+    ],
+    "resources": [
+      {
+        "id": "tab_docs",
+        "title": "Tableau Get Started Tutorial",
+        "provider": "Tableau",
+        "type": "docs",
+        "url": "https://help.tableau.com/current/guides/get-started-tutorial/en-us/get-started-tutorial-home.htm"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Spark",
+    "category": "framework",
+    "est_hours": 16,
+    "prerequisites": [
+      "Python",
+      "SQL"
+    ],
+    "projects": [
+      "Process partitioned Parquet logs with PySpark DataFrames and Spark SQL.",
+      "Optimize shuffle partitions and broadcast joins on a large dataset."
+    ],
+    "resources": [
+      {
+        "id": "spark_docs",
+        "title": "Apache Spark Quick Start",
+        "provider": "Apache Spark",
+        "type": "docs",
+        "url": "https://spark.apache.org/docs/latest/quick-start.html"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Airflow",
+    "category": "tool",
+    "est_hours": 12,
+    "prerequisites": [
+      "Python",
+      "SQL"
+    ],
+    "projects": [
+      "Author an Airflow DAG with retries, sensors, and TaskFlow API tasks.",
+      "Schedule a daily ETL pipeline writing validated Parquet outputs."
+    ],
+    "resources": [
+      {
+        "id": "af_docs",
+        "title": "Apache Airflow Tutorial",
+        "provider": "Apache Airflow",
+        "type": "docs",
+        "url": "https://airflow.apache.org/docs/apache-airflow/stable/tutorial/index.html"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Selenium",
+    "category": "tool",
+    "est_hours": 10,
+    "prerequisites": [
+      "Python"
+    ],
+    "projects": [
+      "Write a Page-Object-Model UI test suite for login, form validation, and checkout.",
+      "Run headless cross-browser regression checks in CI."
+    ],
+    "resources": [
+      {
+        "id": "sel_docs",
+        "title": "Selenium Documentation",
+        "provider": "Selenium",
+        "type": "docs",
+        "url": "https://www.selenium.dev/documentation/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Playwright",
+    "category": "tool",
+    "est_hours": 10,
+    "prerequisites": [
+      "JavaScript"
+    ],
+    "projects": [
+      "Write end-to-end tests with auto-waiting, network mocking, and trace viewer.",
+      "Test responsive mobile and desktop viewports in CI."
+    ],
+    "resources": [
+      {
+        "id": "pw_docs",
+        "title": "Playwright Getting Started",
+        "provider": "Playwright",
+        "type": "docs",
+        "url": "https://playwright.dev/docs/intro"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Cypress",
+    "category": "tool",
+    "est_hours": 10,
+    "prerequisites": [
+      "JavaScript"
+    ],
+    "projects": [
+      "Build an E2E suite intercepting API responses and asserting UI states.",
+      "Automate auth flow and form error tests with Cypress."
+    ],
+    "resources": [
+      {
+        "id": "cyp_docs",
+        "title": "Cypress Documentation",
+        "provider": "Cypress",
+        "type": "docs",
+        "url": "https://docs.cypress.io/"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Pytest",
+    "category": "tool",
+    "est_hours": 6,
+    "prerequisites": [
+      "Python"
+    ],
+    "projects": [
+      "Write fixture-driven API integration tests with monkeypatch and parametrize.",
+      "Enforce coverage thresholds and clean mocking in a Flask test suite."
+    ],
+    "resources": [
+      {
+        "id": "pytest_docs",
+        "title": "pytest Documentation",
+        "provider": "pytest",
+        "type": "docs",
+        "url": "https://docs.pytest.org/en/stable/getting-started.html"
+      }
+    ],
+    "ecosystem": "python"
+  },
+  {
+    "skill": "Jest",
+    "category": "tool",
+    "est_hours": 6,
+    "prerequisites": [
+      "JavaScript"
+    ],
+    "projects": [
+      "Write unit tests for validation helpers, reducers, and async API clients.",
+      "Mock fetch/axios calls and measure branch coverage."
+    ],
+    "resources": [
+      {
+        "id": "jest_docs",
+        "title": "Jest Getting Started",
+        "provider": "Jest",
+        "type": "docs",
+        "url": "https://jestjs.io/docs/getting-started"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "React Native",
+    "category": "framework",
+    "est_hours": 18,
+    "prerequisites": [
+      "React",
+      "JavaScript"
+    ],
+    "projects": [
+      "Build a cross-platform job tracker app with navigation and async storage.",
+      "Create a mobile camera/profile card screen with responsive flex layouts."
+    ],
+    "resources": [
+      {
+        "id": "rn_docs",
+        "title": "React Native Basics",
+        "provider": "React Native",
+        "type": "docs",
+        "url": "https://reactnative.dev/docs/getting-started"
+      }
+    ],
+    "ecosystem": "js/ts"
+  },
+  {
+    "skill": "Flutter",
+    "category": "framework",
+    "est_hours": 18,
+    "prerequisites": [],
+    "projects": [
+      "Build a multi-screen Material 3 study planner in Flutter & Dart.",
+      "Integrate a REST API with FutureBuilder and local caching."
+    ],
+    "resources": [
+      {
+        "id": "fl_docs",
+        "title": "Flutter Documentation",
+        "provider": "Flutter",
+        "type": "docs",
+        "url": "https://docs.flutter.dev/get-started/learn-more"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Firebase",
+    "category": "cloud/devops",
+    "est_hours": 8,
+    "prerequisites": [],
+    "projects": [
+      "Implement Firebase Auth + Firestore security rules for a student notes app.",
+      "Deploy static hosting and real-time listeners."
+    ],
+    "resources": [
+      {
+        "id": "fb_docs",
+        "title": "Firebase Documentation",
+        "provider": "Firebase",
+        "type": "docs",
+        "url": "https://firebase.google.com/docs"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Splunk",
+    "category": "tool",
+    "est_hours": 10,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Write SPL queries to detect brute-force SSH and anomalous HTTP 5xx spikes.",
+      "Build a security operations alert dashboard in Splunk."
+    ],
+    "resources": [
+      {
+        "id": "sp_docs",
+        "title": "Splunk Documentation",
+        "provider": "Splunk",
+        "type": "docs",
+        "url": "https://docs.splunk.com/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Cybersecurity",
+    "category": "concept",
+    "est_hours": 20,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Audit a web app against OWASP Top 10 (XSS, CSRF, SQLi, broken auth).",
+      "Run a local vulnerability scan and document remediation steps."
+    ],
+    "resources": [
+      {
+        "id": "sec_owasp",
+        "title": "OWASP Top Ten",
+        "provider": "OWASP",
+        "type": "docs",
+        "url": "https://owasp.org/www-project-top-ten/"
+      },
+      {
+        "id": "sec_roadmap",
+        "title": "Cyber Security Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/cyber-security"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Data Structures",
+    "category": "concept",
+    "est_hours": 24,
+    "prerequisites": [],
+    "projects": [
+      "Implement trees, heaps, tries, and union-find from scratch with tests.",
+      "Solve 40 curated array, linked-list, stack, and graph problems."
+    ],
+    "resources": [
+      {
+        "id": "dsa_roadmap",
+        "title": "DSA Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/datastructures-and-algorithms"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Algorithms",
+    "category": "concept",
+    "est_hours": 24,
+    "prerequisites": [
+      "Data Structures"
+    ],
+    "projects": [
+      "Implement BFS/DFS, Dijkstra, and dynamic programming templates.",
+      "Benchmark sorting and binary-search variants on large inputs."
+    ],
+    "resources": [
+      {
+        "id": "algo_vis",
+        "title": "VisuAlgo",
+        "provider": "VisuAlgo",
+        "type": "practice",
+        "url": "https://visualgo.net/en"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "System Design",
+    "category": "concept",
+    "est_hours": 16,
+    "prerequisites": [
+      "REST API",
+      "SQL"
+    ],
+    "projects": [
+      "Design a rate-limited URL shortener and notification pipeline with diagrams.",
+      "Write capacity estimations and caching/sharding trade-offs for a job board."
+    ],
+    "resources": [
+      {
+        "id": "sd_primer",
+        "title": "System Design Primer",
+        "provider": "GitHub",
+        "type": "docs",
+        "url": "https://github.com/donnemartin/system-design-primer"
+      },
+      {
+        "id": "sd_roadmap",
+        "title": "System Design Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/system-design"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "OOP",
+    "category": "concept",
+    "est_hours": 10,
+    "prerequisites": [],
+    "projects": [
+      "Refactor a procedural script using SOLID principles and strategy pattern.",
+      "Design a clean class hierarchy with composition over inheritance."
+    ],
+    "resources": [
+      {
+        "id": "oop_mdn",
+        "title": "Object-Oriented Programming Concepts",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Objects/Object-oriented_programming"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Operating Systems",
+    "category": "concept",
+    "est_hours": 14,
+    "prerequisites": [
+      "Linux"
+    ],
+    "projects": [
+      "Simulate CPU scheduling algorithms and deadlock detection.",
+      "Inspect virtual memory, threads, and mutex synchronization in code."
+    ],
+    "resources": [
+      {
+        "id": "os_ostep",
+        "title": "Operating Systems: Three Easy Pieces",
+        "provider": "OSTEP",
+        "type": "course",
+        "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Computer Networks",
+    "category": "concept",
+    "est_hours": 12,
+    "prerequisites": [],
+    "projects": [
+      "Capture and inspect DNS, TCP 3-way handshake, and TLS packets.",
+      "Build a simple multi-client TCP/HTTP echo server."
+    ],
+    "resources": [
+      {
+        "id": "cn_mdn",
+        "title": "How the Web Works & HTTP",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/How_the_Web_works"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "DBMS",
+    "category": "concept",
+    "est_hours": 12,
+    "prerequisites": [
+      "SQL"
+    ],
+    "projects": [
+      "Normalize an unnormalized schema through 1NF, 2NF, 3NF, and BCNF.",
+      "Demonstrate ACID transactions and isolation anomalies in PostgreSQL."
+    ],
+    "resources": [
+      {
+        "id": "dbms_pg",
+        "title": "Database Transactions & Concurrency",
+        "provider": "PostgreSQL",
+        "type": "docs",
+        "url": "https://www.postgresql.org/docs/current/mvcc.html"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "OAuth & JWT",
+    "category": "concept",
+    "est_hours": 8,
+    "prerequisites": [
+      "REST API"
+    ],
+    "projects": [
+      "Implement short-lived JWT access tokens with bcrypt password hashing.",
+      "Add role-based route guards and token revocation checks."
+    ],
+    "resources": [
+      {
+        "id": "jwt_intro",
+        "title": "JWT Introduction",
+        "provider": "jwt.io",
+        "type": "docs",
+        "url": "https://jwt.io/introduction"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "WebSockets",
+    "category": "concept",
+    "est_hours": 8,
+    "prerequisites": [
+      "REST API"
+    ],
+    "projects": [
+      "Build a real-time room chat or live telemetry stream with Socket.IO.",
+      "Handle reconnects, heartbeats, and room authorization."
+    ],
+    "resources": [
+      {
+        "id": "ws_mdn",
+        "title": "The WebSocket API",
+        "provider": "MDN Web Docs",
+        "type": "docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+      }
+    ],
+    "ecosystem": "neutral"
+  },
+  {
+    "skill": "Unit Testing",
+    "category": "concept",
+    "est_hours": 8,
+    "prerequisites": [],
+    "projects": [
+      "Write isolated unit tests with boundary cases and dependency mocks.",
+      "Integrate test coverage reporting into local pre-commit checks."
+    ],
+    "resources": [
+      {
+        "id": "ut_roadmap",
+        "title": "QA & Testing Roadmap",
+        "provider": "roadmap.sh",
+        "type": "practice",
+        "url": "https://roadmap.sh/qa"
+      }
+    ],
+    "ecosystem": "neutral"
+  }
 ]

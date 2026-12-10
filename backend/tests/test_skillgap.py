@@ -55,16 +55,17 @@ def test_gap_bounds_self_rating_prerequisites_hours_and_catalog(ctx):
     assert d_none["gap_ratio"] == 1.0
     assert d_none["mode"] == "template"
 
-    # 2. All required skills present -> gap_ratio == 0.0
-    fs_skills = [s["display_name"] for s in get_track_requirements()["full-stack"]["skills"]]
+    # 2. All CORE (top 10) required skills present -> gap_ratio == 0.0
+    fs_skills = [s["display_name"] for s in get_track_requirements()["full-stack"]["skills"][:10]]
     all_ratings = {sk: 3 for sk in fs_skills}
     r_all = client.post(
         "/api/skillgap/analyze",
         headers=ha,
-        json={"target": "track:full-stack", "weeks": 4, "hours_per_week": 10, "self_ratings": all_ratings},
+        json={"target": "track:full-stack", "weeks": 4, "hours_per_week": 10, "self_ratings": all_ratings, "ecosystem": "any"},
     )
     assert r_all.status_code == 200
     assert r_all.get_json()["gap_ratio"] == 0.0
+    assert "0 hours" in r_all.get_json()["roadmap"]["leftover_note"].lower()
 
     # 3. Adding a missing skill or self-rating 1 (partial credit 0.4) lowers gap_ratio
     top_req = fs_skills[0]
@@ -89,6 +90,9 @@ def test_gap_bounds_self_rating_prerequisites_hours_and_catalog(ctx):
     )
     assert r_plan.status_code == 200
     plan = r_plan.get_json()
+    assert plan["ecosystem"] == "js/ts"
+    assert all(m["display_name"] != "Java" for m in plan["missing_skills"])
+    assert "your core gap is about" in plan["roadmap"]["leftover_note"].lower()
     rm = plan["roadmap"]
     catalog_ids = set(get_catalog()["by_id"].keys())
 
@@ -167,3 +171,55 @@ def test_sanity_print_4week_plans(ctx):
         print(f"Week {wk['week']} ({wk['hours']}h): {wk['focus']} | tasks={[t['title'] for t in wk['tasks']]}")
     if r_da["roadmap"]["leftover_note"]:
         print("Leftover:", r_da["roadmap"]["leftover_note"])
+
+
+def test_mern_good_vs_weak_gap_ratio(ctx):
+    import io
+    from tests.test_resume import _make_pdf_bytes
+
+    client, _ = ctx
+    h = _auth_headers(client, "merngap@example.edu")
+    good_pdf = _make_pdf_bytes([
+        "Rohan Verma | rohan@example.edu",
+        "Skills",
+        "JavaScript, React, Node.js, HTML, CSS, TypeScript, SQL, Git, Docker, REST API",
+        "Projects",
+        "- Built full-stack MERN e-commerce platform with JWT auth and REST APIs.",
+    ])
+    weak_pdf = _make_pdf_bytes([
+        "Arjun Kumar | Student Resume",
+        "Worked on college mini project using computers and websites.",
+        "Helped with team coordination, presentation slides, and general documentation for semester work.",
+    ])
+
+    rg = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "track:full-stack", "file": (io.BytesIO(good_pdf), "good_mern.pdf")},
+        content_type="multipart/form-data",
+    )
+    rw = client.post(
+        "/api/resume/analyze",
+        headers=h,
+        data={"target_role_soc": "track:full-stack", "file": (io.BytesIO(weak_pdf), "weak_mern.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert rg.status_code == 200 and rw.status_code == 200
+
+    r_g_gap = client.post(
+        "/api/skillgap/analyze",
+        headers=h,
+        json={"resume_id": rg.get_json()["resume_id"], "target": "track:full-stack"},
+    )
+    assert r_g_gap.status_code == 200, r_g_gap.get_json()
+    gap_good = r_g_gap.get_json()["gap_ratio"]
+
+    r_w_gap = client.post(
+        "/api/skillgap/analyze",
+        headers=h,
+        json={"resume_id": rw.get_json()["resume_id"], "target": "track:full-stack"},
+    )
+    assert r_w_gap.status_code == 200, r_w_gap.get_json()
+    gap_weak = r_w_gap.get_json()["gap_ratio"]
+    print(f"MERN gap_ratio -> good={gap_good:.4f}, weak={gap_weak:.4f}")
+    assert gap_good < gap_weak and gap_good <= 0.25

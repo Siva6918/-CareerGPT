@@ -96,13 +96,13 @@ def build_student_query(
     resume_doc: dict[str, Any] | None = None
     if db is not None:
         if resume_id:
-            resume_doc = db["resumes"].find_one({"resume_id": resume_id, "owner_id": user_id})
+            resume_doc = db["resumes"].find_one({"id": resume_id, "owner_id": user_id})
             if not resume_doc:
                 raise JobServiceError("RESUME_NOT_FOUND", "Resume not found for this account.", 404)
         else:
             candidates = list(db["resumes"].find({"owner_id": user_id}))
             if candidates:
-                candidates.sort(key=lambda r: str(r.get("uploaded_at") or ""), reverse=True)
+                candidates.sort(key=lambda r: str(r.get("created_at") or r.get("uploaded_at") or ""), reverse=True)
                 resume_doc = candidates[0]
 
     profile = db["profiles"].find_one({"user_id": user_id}) if db is not None else None
@@ -161,7 +161,7 @@ def build_student_query(
         "track_or_role": target_title,
         "skills_used": ordered_skills,
         "resume_used": resume_doc.get("filename") if resume_doc else None,
-        "resume_id": resume_doc.get("resume_id") if resume_doc else None,
+        "resume_id": (resume_doc.get("id") or resume_doc.get("resume_id")) if resume_doc else None,
     }
     return query_text, ordered_skills, query_summary
 

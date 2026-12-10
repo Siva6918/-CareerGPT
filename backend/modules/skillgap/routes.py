@@ -47,6 +47,7 @@ class SkillGapAnalyzeSchema(BaseModel):
     weeks: int = Field(default=4, ge=2, le=8)
     hours_per_week: int = Field(default=10, ge=3, le=30)
     self_ratings: dict[str, int] | None = None
+    ecosystem: str | None = Field(default=None, max_length=20)
 
 
 class TaskToggleSchema(BaseModel):
@@ -84,6 +85,7 @@ def post_analyze():
             weeks=payload.weeks,
             hours_per_week=payload.hours_per_week,
             self_ratings=payload.self_ratings,
+            ecosystem=payload.ecosystem,
             models_dir=models_dir,
         )
         return jsonify(res), 200

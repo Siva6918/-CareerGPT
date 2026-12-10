@@ -35,6 +35,7 @@ export default function SkillGapPage() {
   const [target, setTarget] = useState(urlTarget || profile?.target_role_soc || "track:full-stack");
   const [weeks, setWeeks] = useState(4);
   const [hoursPerWeek, setHoursPerWeek] = useState(10);
+  const [ecosystem, setEcosystem] = useState("auto");
   const [selfRatings, setSelfRatings] = useState({});
 
   const [data, setData] = useState(null);
@@ -54,6 +55,7 @@ export default function SkillGapPage() {
         weeks: opts.weeks ?? weeks,
         hours_per_week: opts.hoursPerWeek ?? hoursPerWeek,
         self_ratings: opts.selfRatings ?? selfRatings,
+        ecosystem: (opts.ecosystem ?? ecosystem) !== "auto" ? (opts.ecosystem ?? ecosystem) : undefined,
       });
       setData(res);
     } catch (err) {
@@ -203,6 +205,26 @@ export default function SkillGapPage() {
                     {t.title}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block font-mono text-[11px] text-muted">My stack</label>
+              <select
+                value={ecosystem}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEcosystem(val);
+                  runAnalyze({ ecosystem: val });
+                }}
+                className="rounded-[10px] px-3 py-2 text-sm"
+              >
+                <option value="auto">Auto ({data?.inferred_ecosystem || "any"})</option>
+                <option value="js/ts">JavaScript / TypeScript</option>
+                <option value="python">Python</option>
+                <option value="java">Java</option>
+                <option value="dotnet">.NET / C#</option>
+                <option value="any">Any</option>
               </select>
             </div>
 
@@ -401,9 +423,32 @@ export default function SkillGapPage() {
                   </div>
                 ))}
                 {(!data.missing_skills || data.missing_skills.length === 0) && (
-                  <p className="text-xs text-success">You already cover every required skill for this target.</p>
+                  <p className="text-xs text-success">You already cover every core skill for this target.</p>
                 )}
               </div>
+
+              {data.nice_to_have_skills?.length > 0 && (
+                <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                  <p className="font-mono text-xs text-muted">
+                    Nice to have (Extended · not scored in gap)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {data.nice_to_have_skills.map((sk) => (
+                      <span
+                        key={sk.display_name}
+                        className={`rounded-[10px] border px-2.5 py-1 font-mono text-[11px] ${
+                          sk.covered
+                            ? "border-success/30 bg-success/5 text-success"
+                            : "border-[var(--border)] bg-surface-2 text-muted"
+                        }`}
+                      >
+                        {sk.display_name}
+                        {sk.demand_pct != null ? ` (${sk.demand_pct}%)` : ""}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

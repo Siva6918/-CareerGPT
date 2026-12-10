@@ -22,19 +22,25 @@
 - **Link Check (`backend/scripts/check_links.py`, `docs/results/link_check.csv`)**:
   - Initial run: `110/112` passed (`98.2%`; `MySQL` and `Tableau` returned `403`).
   - Replaced both with canonical `W3Schools MySQL` and `Tableau Help` URLs; re-run: **`112/112 passed (100.0%)`**.
-- **Gap Validation (`backend/scripts/validate_gap.py`, `docs/results/skillgap_validation.csv`)** on 200 Kaggle resumes vs `track:full-stack`:
-  - `IT (n=100) gap_ratio`: **`mean=0.9311, median=0.9441, std=0.1093`**
-  - `Unrelated (n=100) gap_ratio`: **`mean=0.9918, median=1.0000, std=0.0243`**
-- **Sample 4-Week Plans (`test_sanity_print_4week_plans`)**:
-  - **Plan A (HTML/CSS/JS -> Full Stack Developer, 4w × 10h)**: `gap_ratio=0.78` (`22%` covered); Weeks 1–3 build `React`, Weeks 3–4 build `Java` + final `Polish & publish`; leftover note: `16 more skill(s) (~239h) would take about 29 more week(s)`.
-  - **Plan B (Python basics -> Data Analyst, 4w × 10h)**: `gap_ratio=0.9203` (`8%` covered); Weeks 1–2 `SQL`, Weeks 3–4 `Python` + final `Polish & publish`; leftover note: `8 more skill(s) (~123h) would take about 15 more week(s)`.
+- **Gap Validation (`backend/scripts/validate_gap.py`, `docs/results/skillgap_validation.csv`)** on Kaggle resumes vs `track:full-stack`:
+  - **v1 (20-skill track, all IT vs unrelated)**:
+    - `IT (n=100) gap_ratio`: **`mean=0.9311, median=0.9441, std=0.1093`**
+    - `Unrelated (n=100) gap_ratio`: **`mean=0.9918, median=1.0000, std=0.0243`**
+  - **v2 (CORE top-10, developer-like IT subset `62/120` vs unrelated `n=100`)**:
+    - `Developer-like IT (n=62) CORE gap_ratio`: **`mean=0.8205, median=0.9112`**
+    - `Unrelated (n=100) CORE gap_ratio`: **`mean=0.9933, median=1.0000`**
+    - **ROC-AUC** (`1 - gap_ratio` separating developer-like vs unrelated): **`0.9495`**
+- **Sample 4-Week Plans (`test_sanity_print_4week_plans`) & MERN Fixture**:
+  - **Plan A (HTML/CSS/JS -> Full Stack Developer, 4w × 10h, auto ecosystem `js/ts`)**: `gap_ratio=0.6365` (`36%` covered); Weeks 1–3 `React`, Weeks 3–4 `REST API` + final `Polish & publish`; note: `Your core gap is about 92 hours; this plan covers 34% of it.`
+  - **Plan B (Python basics -> Data Analyst, 4w × 10h)**: `gap_ratio=0.9172` (`8%` covered); Weeks 1–2 `SQL`, Weeks 3–4 `Python` + final `Polish & publish`; note: `Your core gap is about 130 hours; this plan covers 24% of it.`
+  - **MERN Good vs Weak Resume (`track:full-stack`)**: **`good=0.1028, weak=1.0000`**.
 
 ---
 
 ## 3. Pytest & Build Results
 - **Backend `pytest`** (`tests/test_smoke.py`, `tests/test_resume.py`, `tests/test_jobs.py`, `tests/test_skillgap.py`):
-  - Summary: `================= 15 passed, 1 skipped, 11 warnings in 48.91s =================` (`test_ocr_scanned_pdf_and_blank_image` skipped because Tesseract OCR is not installed on host).
-- **Frontend build**: `npm run build` passed (`vite build`, `dist/assets/index-C9zYdZmA.js 828.44 kB`).
+  - Summary: `================= 16 passed, 1 skipped, 11 warnings in 47.20s =================` (`test_ocr_scanned_pdf_and_blank_image` skipped because Tesseract OCR is not installed on host).
+- **Frontend build**: `npm run build` passed (`vite build`, `dist/assets/index-Dxg57GNE.js 829.76 kB`).
 
 ---
 

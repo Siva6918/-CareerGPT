@@ -42,6 +42,7 @@ def get_skill_meta(skill_name: str) -> dict[str, Any]:
     return {
         "skill": skill_name,
         "category": "tool",
+        "ecosystem": "neutral",
         "est_hours": 10,
         "prerequisites": [],
         "projects": [f"Build a small hands-on mini-project applying {skill_name}."],

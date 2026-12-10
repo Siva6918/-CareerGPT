@@ -23,6 +23,20 @@ class SkillGapError(Exception):
         self.status = status
 
 
+VALID_ECOSYSTEMS = {"any", "js/ts", "python", "java", "dotnet"}
+
+
+def _infer_ecosystem(evidence_map: dict[str, str], ratings_low: dict[str, int]) -> str:
+    counts = {"js/ts": 0, "python": 0, "java": 0, "dotnet": 0}
+    known = set(evidence_map.keys()) | {k for k, v in ratings_low.items() if v >= 1}
+    for sk in known:
+        eco = get_skill_meta(sk).get("ecosystem", "neutral")
+        if eco in counts:
+            counts[eco] += 1
+    best_eco, best_cnt = max(counts.items(), key=lambda kv: kv[1])
+    return best_eco if best_cnt > 0 else "any"
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -38,13 +52,13 @@ def _collect_student_skills(
 
     if db is not None:
         if resume_id:
-            resume_doc = db["resumes"].find_one({"resume_id": resume_id, "owner_id": user_id})
+            resume_doc = db["resumes"].find_one({"id": resume_id, "owner_id": user_id})
             if not resume_doc:
                 raise SkillGapError("RESUME_NOT_FOUND", "Resume not found for this account.", 404)
         else:
             candidates = list(db["resumes"].find({"owner_id": user_id}))
             if candidates:
-                candidates.sort(key=lambda r: str(r.get("uploaded_at") or ""), reverse=True)
+                candidates.sort(key=lambda r: str(r.get("created_at") or r.get("uploaded_at") or ""), reverse=True)
                 resume_doc = candidates[0]
 
         if resume_doc:
@@ -304,13 +318,15 @@ def _build_roadmap(
         for s in skill_queue[q_idx:]
         if s["remaining_hours"] > 0
     ]
-    leftover_hours = sum(x["est_hours"] for x in left_over)
-    extra_weeks = math.ceil(leftover_hours / max(1, hours_per_week * 0.85)) if left_over else 0
-    leftover_note = (
-        f"{len(left_over)} more skill(s) (~{leftover_hours}h) would take about {extra_weeks} more week(s)."
-        if left_over
-        else ""
+    total_core_gap_hours = sum(int(m["est_hours"]) for m in ordered_missing)
+    planned_learn_hours = sum(
+        int(t["est_hours"]) for wk in weeks_out for t in wk["tasks"] if t.get("type") == "learn"
     )
+    if total_core_gap_hours > 0:
+        cov_plan_pct = min(100, round((planned_learn_hours / total_core_gap_hours) * 100))
+        leftover_note = f"Your core gap is about {total_core_gap_hours} hours; this plan covers {cov_plan_pct}% of it."
+    else:
+        leftover_note = "Your core gap is 0 hours — focus on projects and mock interviews!"
     return {"weeks": weeks_out, "leftover_note": leftover_note}, left_over, mode
 
 
@@ -322,6 +338,7 @@ def analyze_skillgap(
     weeks: int = 4,
     hours_per_week: int = 10,
     self_ratings: dict[str, int] | None = None,
+    ecosystem: str | None = None,
     models_dir: str | None = None,
 ) -> dict[str, Any]:
     evidence_map, resume_doc = _collect_student_skills(user_id, db, resume_id=resume_id)
@@ -332,14 +349,34 @@ def analyze_skillgap(
         raise SkillGapError("TARGET_NOT_FOUND", "Could not resolve required skills for target.", 404)
 
     ratings_low = {str(k).strip().lower(): int(v) for k, v in (self_ratings or {}).items()}
+    inferred_eco = _infer_ecosystem(evidence_map, ratings_low)
+    req_eco = (ecosystem or "").strip().lower()
+    active_eco = req_eco if req_eco in VALID_ECOSYSTEMS else inferred_eco
+
+    required_sorted = sorted(required, key=lambda r: float(r.get("weight") or 0.0), reverse=True)
+    core_reqs: list[dict[str, Any]] = []
+    extended_reqs: list[dict[str, Any]] = []
+    for idx, req in enumerate(required_sorted):
+        meta = get_skill_meta(req["display_name"])
+        sk_eco = meta.get("ecosystem", "neutral")
+        competing = active_eco != "any" and sk_eco not in {"neutral", active_eco}
+        if idx < 10 and not competing:
+            core_reqs.append(req)
+        else:
+            extended_reqs.append(req)
+    if not core_reqs:
+        core_reqs = required_sorted[:10]
+        extended_reqs = required_sorted[10:]
+
     covered_skills: list[dict[str, Any]] = []
     missing_skills: list[dict[str, Any]] = []
+    nice_to_have_skills: list[dict[str, Any]] = []
 
     total_weight = 0.0
     covered_weight = 0.0
     covered_low_set: set[str] = set(evidence_map.keys())
 
-    for req in required:
+    for req in core_reqs:
         disp = req["display_name"]
         low = disp.lower()
         w = float(req["weight"])
@@ -373,6 +410,7 @@ def analyze_skillgap(
                 "name": req["name"],
                 "display_name": disp,
                 "category": meta.get("category", "tool"),
+                "ecosystem": meta.get("ecosystem", "neutral"),
                 "weight": round(w, 4),
                 "demand_pct": req.get("demand_pct"),
                 "est_hours": int(meta.get("est_hours", 10)),
@@ -381,6 +419,21 @@ def analyze_skillgap(
                 "credit": credit,
                 "priority": round(w * (1.0 - credit), 4),
             })
+
+    for req in extended_reqs:
+        disp = req["display_name"]
+        low = disp.lower()
+        meta = get_skill_meta(disp)
+        is_cov = low in evidence_map or req["name"].lower() in evidence_map or ratings_low.get(low, 0) >= 2
+        nice_to_have_skills.append({
+            "name": req["name"],
+            "display_name": disp,
+            "category": meta.get("category", "tool"),
+            "ecosystem": meta.get("ecosystem", "neutral"),
+            "demand_pct": req.get("demand_pct"),
+            "est_hours": int(meta.get("est_hours", 10)),
+            "covered": is_cov,
+        })
 
     missing_skills.sort(key=lambda x: x["priority"], reverse=True)
     coverage = (covered_weight / total_weight) if total_weight > 0 else 1.0
@@ -416,11 +469,14 @@ def analyze_skillgap(
         "analysis_id": analysis_id,
         "roadmap_id": roadmap_id,
         "owner_id": user_id,
-        "resume_id": resume_doc.get("resume_id") if resume_doc else None,
+        "resume_id": (resume_doc.get("id") or resume_doc.get("resume_id")) if resume_doc else None,
         "target": target_id,
         "target_label": target_label,
         "covered_skills": covered_skills,
         "missing_skills": missing_skills,
+        "nice_to_have_skills": nice_to_have_skills,
+        "ecosystem": active_eco,
+        "inferred_ecosystem": inferred_eco,
         "gap_ratio": gap_ratio,
         "coverage_pct": coverage_pct,
         "self_ratings": ratings_low,
@@ -455,6 +511,9 @@ def analyze_skillgap(
         "has_profile_skills": bool(evidence_map),
         "covered_skills": covered_skills,
         "missing_skills": missing_skills,
+        "nice_to_have_skills": nice_to_have_skills,
+        "ecosystem": active_eco,
+        "inferred_ecosystem": inferred_eco,
         "gap_ratio": gap_ratio,
         "coverage_pct": coverage_pct,
         "roadmap": {
@@ -490,6 +549,9 @@ def get_latest_skillgap(user_id: str, db: Any) -> dict[str, Any] | None:
         "target_label": latest["target_label"],
         "covered_skills": latest["covered_skills"],
         "missing_skills": latest["missing_skills"],
+        "nice_to_have_skills": latest.get("nice_to_have_skills", []),
+        "ecosystem": latest.get("ecosystem", "any"),
+        "inferred_ecosystem": latest.get("inferred_ecosystem", "any"),
         "gap_ratio": latest["gap_ratio"],
         "coverage_pct": latest["coverage_pct"],
         "roadmap": {
