@@ -1,0 +1,323 @@
+# CareerGPT API Contract
+
+Base path: `/api`
+Format: JSON (`application/json`, except `POST /api/resume/analyze` which uses `multipart/form-data`).
+Authentication: `Authorization: Bearer <jwt>` required on all endpoints **except** `/api/auth/register`, `/api/auth/login`, and `/api/health`.
+
+During Step 2, all module endpoints return realistic mock payloads with `"mock": true` until real ML/LLM implementations replace them.
+
+## Standard Error Shape
+
+Every failed request returns:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "human readable",
+    "fields": {
+      "cgpa": "must be 0-10"
+    }
+  }
+}
+```
+
+Common error codes: `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `PAYLOAD_TOO_LARGE` (413), `INTERNAL_ERROR` (500).
+
+---
+
+## 1. Health
+
+### `GET /api/health`
+Public.
+- **Response `200`**:
+```json
+{
+  "status": "ok",
+  "db": "up",
+  "version": "0.2.0"
+}
+```
+
+---
+
+## 2. Auth & Profile
+
+### `POST /api/auth/register`
+Public.
+- **Body**: `{ "name": "string", "email": "string", "password": "string", "roll_no": "string?" }`
+- **Response `201`**: `{ "token": "<jwt>", "user": { "id": "string", "name": "string", "email": "string", "roll_no": "string|null" } }`
+
+### `POST /api/auth/login`
+Public.
+- **Body**: `{ "email": "string", "password": "string" }`
+- **Response `200`**: `{ "token": "<jwt>", "user": { "id": "string", "name": "string", "email": "string", "roll_no": "string|null" } }`
+
+### `GET /api/auth/me`
+Protected.
+- **Response `200`**:
+```json
+{
+  "user": { "id": "string", "name": "string", "email": "string", "roll_no": "string|null" },
+  "profile": {
+    "cgpa": 8.4,
+    "branch": "CSE",
+    "backlogs": 0,
+    "internships": 1,
+    "target_role_soc": "15-1252.00",
+    "target_role_title": "Software Developers",
+    "consent_camera_mic": true
+  },
+  "onboarding_done": true
+}
+```
+(`profile` is `null` and `onboarding_done` is `false` until `PUT /api/profile` succeeds.)
+
+### `PUT /api/profile`
+Protected.
+- **Body**:
+  - `cgpa`: float (`0` to `10`)
+  - `branch`: string (non-empty)
+  - `backlogs`: int (`>= 0`)
+  - `internships`: int (`>= 0`)
+  - `target_role_soc`: string (non-empty)
+  - `target_role_title`: string (non-empty)
+  - `consent_camera_mic`: boolean (must be `true` to complete onboarding)
+- **Response `200`**: `{ "profile": { ... }, "onboarding_done": true }`
+
+### `GET /api/roles?q=`
+Protected. Reads MongoDB collection `onet_roles` (falls back to a static list of 15 tech roles if empty or unavailable).
+- **Response `200`**:
+```json
+[
+  { "soc_code": "15-1252.00", "title": "Software Developers", "is_tech": true }
+]
+```
+
+---
+
+## 3. Module 1 — Resume ATS
+
+### `POST /api/resume/analyze`
+Protected. `multipart/form-data`.
+- **Form fields**:
+  - `file`: PDF or DOCX (max `MAX_UPLOAD_MB`, default 5 MB)
+  - `target_role_soc` (string) **or** `jd_text` (string)
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "resume_id": "res_mock_001",
+  "ats_score": 76,
+  "matched_keywords": ["Python", "React", "REST API", "SQL", "Git"],
+  "missing_keywords": ["Docker", "Unit Testing", "CI/CD"],
+  "sections": {
+    "skills": ["Python", "JavaScript", "React", "Flask", "MongoDB"],
+    "education": ["B.Tech CSE, RGMCET (2022–2026)"],
+    "projects": ["CareerGPT Platform", "Campus Event Portal"],
+    "experience": ["Software Intern — Web Apps"]
+  },
+  "extracted_skills": ["Python", "JavaScript", "React", "Flask", "MongoDB", "SQL", "Git"],
+  "tips": [
+    "Quantify project outcomes with latency or accuracy metrics.",
+    "Add Docker and automated testing keywords if you have used them."
+  ]
+}
+```
+
+---
+
+## 4. Module 4 — Job Recommender
+
+### `POST /api/jobs/recommend`
+Protected.
+- **Body**: `{ "resume_id": "string", "k": 10 }` (`k` optional, default `10`, range `1..50`)
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "jobs": [
+    {
+      "job_id": "job_001",
+      "title": "Junior Full-Stack Developer",
+      "company": "FinStack Systems",
+      "location": "Hyderabad, India",
+      "match_pct": 88,
+      "key_skills": ["React", "Python", "REST APIs", "MongoDB"],
+      "snippet": "Build responsive web interfaces and Flask microservices..."
+    }
+  ]
+}
+```
+
+---
+
+## 5. Module 3 — Skill Gap & Roadmap
+
+### `POST /api/skillgap/analyze`
+Protected.
+- **Body**: `{ "resume_id": "string", "target_role_soc": "string", "weeks": 4 }` (`weeks` optional, default `4`, range `1..12`)
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "covered_skills": ["Python", "React", "SQL", "Git"],
+  "missing_skills": [
+    { "name": "System Design Basics", "importance": 4.5 },
+    { "name": "Docker & Containers", "importance": 4.1 }
+  ],
+  "gap_ratio": 0.32,
+  "roadmap": [
+    {
+      "week": 1,
+      "focus": "Containerization & Environment Parity",
+      "tasks": ["Dockerize Flask + React app", "Write multi-stage Dockerfile"],
+      "resources": [
+        { "title": "Docker Getting Started", "url": "https://docs.docker.com/get-started/" }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## 6. Module 2 — Mock Interview
+
+Questions are generated live at runtime by the LLM (no stored question bank). Video is never stored.
+
+### `POST /api/interview/start`
+Protected.
+- **Body**: `{ "target_role_soc": "string", "type": "technical" | "hr" | "mixed", "num_questions": 5 }`
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "session_id": "int_mock_001",
+  "question": {
+    "id": "q1",
+    "text": "Walk me through how you would design a rate-limited REST API for a student portal.",
+    "category": "technical"
+  }
+}
+```
+
+### Socket.IO Namespace `/interview`
+- Client emits `frame`: `{ "session_id": "string", "jpeg_base64": "string" }` (~1 fps). Frames are processed in memory and never saved.
+- Server emits `emotion`:
+```json
+{
+  "mock": true,
+  "t": 1700000000.0,
+  "label": "neutral",
+  "probs": {
+    "angry": 0.02,
+    "disgust": 0.01,
+    "fear": 0.04,
+    "happy": 0.14,
+    "sad": 0.03,
+    "surprise": 0.04,
+    "neutral": 0.72
+  }
+}
+```
+
+### `POST /api/interview/answer`
+Protected.
+- **Body**: `{ "session_id": "string", "question_id": "string", "transcript": "string" }`
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "rubric": {
+    "correctness": 8,
+    "completeness": 7,
+    "relevance": 9,
+    "clarity": 8
+  },
+  "feedback": "Good explanation of token-bucket rate limiting; mention Redis TTL for distributed state.",
+  "next_question": {
+    "id": "q2",
+    "text": "Tell me about a time you debugged a tricky issue under a tight deadline.",
+    "category": "hr"
+  }
+}
+```
+(`next_question` is `null` after the final question.)
+
+### `POST /api/interview/finish`
+Protected.
+- **Body**: `{ "session_id": "string" }`
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "answer_quality": 80,
+  "composure": 84,
+  "emotion_summary": {
+    "neutral": 68,
+    "happy": 20,
+    "fear": 6,
+    "surprise": 4,
+    "sad": 2,
+    "angry": 0,
+    "disgust": 0
+  },
+  "report_id": "rep_mock_001"
+}
+```
+
+---
+
+## 7. Module 5 — Career Readiness Score (CRS)
+
+### `GET /api/crs`
+Protected.
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "crs": 78,
+  "label": "Placement Ready (Good)",
+  "features": {
+    "ats": 76,
+    "answer_quality": 80,
+    "composure": 84,
+    "skill_gap_ratio": 0.32,
+    "cgpa": 8.4
+  },
+  "contributions": [
+    { "feature": "answer_quality", "delta_pct": 12.5 },
+    { "feature": "ats", "delta_pct": 9.0 },
+    { "feature": "composure", "delta_pct": 7.5 },
+    { "feature": "cgpa", "delta_pct": 6.0 },
+    { "feature": "skill_gap_ratio", "delta_pct": -5.0 }
+  ],
+  "history": [
+    { "date": "2026-12-01", "crs": 66 },
+    { "date": "2026-12-05", "crs": 72 },
+    { "date": "2026-12-10", "crs": 78 }
+  ]
+}
+```
+
+---
+
+## 8. Mentor Agent
+
+### `POST /api/mentor/next`
+Protected.
+- **Body**: `{}` (optional context)
+- **Response `200`**:
+```json
+{
+  "mock": true,
+  "weakest_dimension": "skill_gap_ratio",
+  "reason": "Your skill gap ratio (32%) is holding back your CRS more than your interview composure (84) or ATS score (76).",
+  "action": {
+    "type": "update_roadmap",
+    "payload": { "focus": "System Design Basics", "weeks": 4 }
+  },
+  "message": "Let's knock out two core backend skills this week—start with your 4-week roadmap and re-run your ATS check after adding a Dockerized project!"
+}
+```

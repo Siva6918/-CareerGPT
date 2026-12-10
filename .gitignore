@@ -3,6 +3,8 @@ resources/datasets/
 resources/models/
 resources/processed/
 node_modules/
+dist/
+frontend/public/videos/
 __pycache__/
 venv/
 *.h5
