@@ -52,13 +52,13 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
 
     const ripples = [];
     const MAX_RIPPLES = 24;
-    const DURATION_MS = 1300;
+    const DURATION_MS = 2400;
     let lastMoveTime = 0;
     let lastX = -999;
     let lastY = -999;
     let rafId = null;
 
-    const spawnRipple = (x, y, maxRadius = 140) => {
+    const spawnRipple = (x, y, maxRadius = 175) => {
       if (ripples.length >= MAX_RIPPLES) {
         ripples.shift();
       }
@@ -73,14 +73,14 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
     const onPointerMove = (e) => {
       if (e.pointerType === "touch") return;
       const now = performance.now();
-      if (now - lastMoveTime < 50) return;
+      if (now - lastMoveTime < 65) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
-      if (dx * dx + dy * dy < 16 * 16) return;
+      if (dx * dx + dy * dy < 14 * 14) return;
       lastMoveTime = now;
       lastX = e.clientX;
       lastY = e.clientY;
-      spawnRipple(e.clientX, e.clientY, 140);
+      spawnRipple(e.clientX, e.clientY, 175);
       if (showDebug) {
         setDebugInfo((prev) => ({
           ...prev,
@@ -92,10 +92,10 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
     const onPointerDown = (e) => {
       lastX = e.clientX;
       lastY = e.clientY;
-      spawnRipple(e.clientX, e.clientY, 220);
+      spawnRipple(e.clientX, e.clientY, 260);
       setTimeout(() => {
-        spawnRipple(e.clientX, e.clientY, 220);
-      }, 95);
+        spawnRipple(e.clientX, e.clientY, 260);
+      }, 180);
       if (showDebug) {
         setDebugInfo((prev) => ({
           ...prev,
@@ -120,29 +120,31 @@ export default function PondRipple({ enabled = UI_CONFIG.enableRipple }) {
           ripples.splice(i, 1);
           continue;
         }
-        // Ease-out cubic
-        const eased = 1 - Math.pow(1 - t, 3);
-        const baseAlpha = 0.55 * (1 - t);
+        // Smooth watery ease-out + gentle fade-in at birth
+        const eased = 1 - Math.pow(1 - t, 3.5);
+        const fadeIn = Math.min(1, t * 7);
+        const baseAlpha = 0.48 * fadeIn * Math.pow(1 - t, 1.35);
 
-        // Faint radial glow at center
-        const glowRadius = Math.max(12, r.maxRadius * 0.35 * eased);
+        // Soft radial water shimmer at center
+        const glowRadius = Math.max(14, r.maxRadius * 0.42 * eased);
         const grad = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, glowRadius);
-        grad.addColorStop(0, `rgba(34, 197, 255, ${(baseAlpha * 0.28).toFixed(3)})`);
+        grad.addColorStop(0, `rgba(34, 197, 255, ${(baseAlpha * 0.24).toFixed(3)})`);
+        grad.addColorStop(0.6, `rgba(37, 99, 235, ${(baseAlpha * 0.1).toFixed(3)})`);
         grad.addColorStop(1, "rgba(34, 197, 255, 0)");
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(r.x, r.y, glowRadius, 0, Math.PI * 2);
         ctx.fill();
 
-        // 3 concentric rings
-        const ringFactors = [1.0, 0.72, 0.45];
+        // 4 concentric watery rings
+        const ringFactors = [1.0, 0.78, 0.56, 0.36];
         for (let k = 0; k < ringFactors.length; k += 1) {
           const rad = Math.max(4, r.maxRadius * eased * ringFactors[k]);
-          const ringAlpha = baseAlpha * (1 - k * 0.22);
+          const ringAlpha = baseAlpha * (1 - k * 0.2);
           ctx.beginPath();
           ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(34, 197, 255, ${ringAlpha.toFixed(3)})`;
-          ctx.lineWidth = k === 0 ? 2 : 1.5;
+          ctx.lineWidth = Math.max(0.9, 1.9 - k * 0.3);
           ctx.stroke();
         }
       }

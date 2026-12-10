@@ -21,10 +21,7 @@ import SkillGapPage from "./pages/SkillGapPage";
 import StyleguidePage from "./pages/StyleguidePage";
 
 export default function App() {
-  const [rippleEnabled, setRippleEnabled] = useState(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    return reduced ? false : UI_CONFIG.enableRipple;
-  });
+  const [rippleEnabled, setRippleEnabled] = useState(UI_CONFIG.enableRipple);
   const toggleRipple = () => setRippleEnabled((v) => !v);
 
   return (

@@ -26,7 +26,7 @@ export default function AppShell({ rippleEnabled, onToggleRipple }) {
 
   const handleLogout = () => {
     logout();
-    navigate("/login");
+    navigate("/", { replace: true });
   };
 
   return (
