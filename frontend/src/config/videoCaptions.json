@@ -1,0 +1,68 @@
+{
+  "video1": {
+    "tag": "// 01",
+    "title": "careergpt.overview()",
+    "text": "See how CareerGPT pulls your resume, mock interviews, O*NET role data, and academics into one workspace. Instead of guessing where you stand before placements, you get a single dashboard that updates as you practice.",
+    "bullets": [
+      "One 0-100 Career Readiness Score across five signals",
+      "Onboarding wizard sets your branch, CGPA, and target role once",
+      "Shareable student portfolio at /u/your-username"
+    ],
+    "route": "/app/dashboard"
+  },
+  "video2": {
+    "tag": "// 02",
+    "title": "resume.analyze()",
+    "text": "Upload a PDF or DOCX resume and compare it against your target role or a pasted job description. The parser pulls out your skills, projects, and education, then flags keywords recruiters expect.",
+    "bullets": [
+      "Instant 0-100 ATS match score with matched and missing keywords",
+      "Section-by-section extraction for skills, projects, and internships",
+      "Specific bullet fixes rather than vague writing advice"
+    ],
+    "route": "/app/resume"
+  },
+  "video3": {
+    "tag": "// 03",
+    "title": "interview.start()",
+    "text": "Run a timed mock interview tailored to your target role and resume skills. Questions adapt as you answer, while your webcam estimates facial composure in memory without saving video.",
+    "bullets": [
+      "Adaptive technical and HR questions generated at runtime",
+      "Four-part rubric scores (correctness, completeness, relevance, clarity)",
+      "Live composure meter from in-memory frames (never stored)"
+    ],
+    "route": "/app/interview"
+  },
+  "video4": {
+    "tag": "// 04",
+    "title": "skills.gap()",
+    "text": "We compare the skills on your resume against O*NET 31.0 occupation requirements for your target role. Missing skills are ranked by importance and turned into a focused 4-week study plan.",
+    "bullets": [
+      "Clear diff between skills you already have and skills you need",
+      "O*NET importance weights so you study high-impact topics first",
+      "Week-by-week tasks and documentation links"
+    ],
+    "route": "/app/skillgap"
+  },
+  "video5": {
+    "tag": "// 05",
+    "title": "jobs.match()",
+    "text": "Browse software and IT openings ranked by semantic similarity to your resume instead of brittle keyword-only search. Each card shows why a role fits and which skills overlap.",
+    "bullets": [
+      "Meaning-based matching (e.g. React Developer -> Frontend Engineer)",
+      "Match percentage and highlighted overlapping skills per role",
+      "Filtered to relevant entry-level and internship openings"
+    ],
+    "route": "/app/jobs"
+  },
+  "video6": {
+    "tag": "// 06",
+    "title": "crs.compute()",
+    "text": "Your Career Readiness Score combines ATS, interview answer quality, composure, skill gap ratio, and CGPA. The Mentor Agent checks which signal is dragging your score down and picks your next step.",
+    "bullets": [
+      "Transparent breakdown showing what helped or hurt your score",
+      "Historical CRS trend across practice sessions",
+      "One concrete next action from the Mentor Agent"
+    ],
+    "route": "/app/crs"
+  }
+}
