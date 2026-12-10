@@ -321,3 +321,18 @@ Protected.
   "message": "Let's knock out two core backend skills this week—start with your 4-week roadmap and re-run your ATS check after adding a Dockerized project!"
 }
 ```
+
+
+---
+
+## 9. Living Portfolio & Coding Integrations
+
+- `GET /api/profile/full` -> `{ user, profile, portfolio, coding_stats, completeness: { score, suggestions[] } }`
+- `PUT /api/profile/sections/:section` (`section` in `header | about | education | projects | experience | certificates | skills | achievements | aptitude | coding_manual`) -> updated full portfolio (syncs `cgpa`, `backlogs`, `internships` back to `profiles` for CRS single source of truth)
+- `POST /api/profile/upload` (`multipart/form-data`: `file`, `kind`: `avatar | cover | certificate | project`, max 5 MB) -> `{ url }`
+- `GET /api/profile/coding` -> `{ github?, codeforces?, leetcode? }`
+- `POST /api/profile/coding/connect` `{ platform, username }` -> synced platform record
+- `POST /api/profile/coding/sync` `{ platform }` -> synced platform record (6h cache, 5m manual refresh cooldown; returns `stale: true` with saved data if upstream fails)
+- `PUT /api/profile/visibility` `{ username, is_public, public_sections }` -> updated portfolio
+- `GET /api/public/:username` (public, no auth) -> public-only filtered portfolio (`404` if private or missing)
+- `POST /api/dev/seed-profile` (`FLASK_ENV=development` only) -> seeds sample student portfolio (`is_sample: true`)

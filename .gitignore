@@ -5,6 +5,7 @@ resources/processed/
 node_modules/
 dist/
 frontend/public/videos/
+backend/uploads/
 __pycache__/
 venv/
 *.h5
