@@ -14,7 +14,7 @@ import gridfs
 from app.extensions import get_db
 from modules.resume.config import MIN_JD_WORDS
 from modules.resume.parser import ResumeParseError, parse_resume_bytes
-from modules.resume.scorer import build_jd_target, build_role_target, score_resume
+from modules.resume.scorer import build_jd_target, build_role_target, build_track_target, score_resume
 from modules.skills.mapper import get_skills_mapper
 
 
@@ -128,13 +128,16 @@ def analyze_resume(
                 status=400,
                 fields={"target_role_soc": "required"},
             )
-        target = build_role_target(soc, db, models_dir)
+        if soc.startswith("track:") or build_track_target(soc, models_dir) is not None:
+            target = build_track_target(soc, models_dir)
+        else:
+            target = build_role_target(soc, db, models_dir)
         if not target:
             raise ResumeParseError(
                 "ROLE_NOT_FOUND",
-                f"Target role '{soc}' was not found in O*NET.",
+                f"Target role '{soc}' was not found.",
                 status=404,
-                fields={"target_role_soc": "unknown SOC code"},
+                fields={"target_role_soc": "unknown role or track"},
             )
 
     if resume_id:

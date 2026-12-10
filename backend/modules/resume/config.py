@@ -27,6 +27,7 @@ RATE_LIMIT_PER_MIN = 10
 MIN_JD_WORDS = 50
 PREVIEW_CHARS = 1500
 MAX_REQUIRED_TECH_SKILLS = 20
+DEFAULT_TARGET_MODE = "track"  # "track" (market postings) or "onet" (O*NET occupation)
 
 CORE_TECH_CATEGORIES = [
     "Object or component oriented development software",

@@ -16,7 +16,8 @@ from modules.resume.config import (
     SEMANTIC_SIM_LOW,
     WEAK_PHRASES,
 )
-from modules.skills.mapper import get_role_requirements, get_skills_mapper
+from modules.resume.tracks import get_track_requirements
+from modules.skills.mapper import get_display_name, get_role_requirements, get_skills_mapper
 
 ONET_TECH_ALIASES = {
     "oracle java": "Java",
@@ -164,6 +165,36 @@ def build_role_target(soc_code: str, db: Any, models_dir: str | None = None) -> 
         "target_text": f"{title}. {desc}",
         "required_skills": required,
         "general_skills": general_skills,
+        "n_postings": None,
+        "source_note": "O*NET 31.0 technology skills",
+    }
+
+
+def build_track_target(track_id: str, models_dir: str | None = None) -> dict[str, Any] | None:
+    clean_id = track_id.replace("track:", "").strip()
+    tracks = get_track_requirements(models_dir)
+    trk = tracks.get(clean_id)
+    if not trk:
+        return None
+    required = [
+        {
+            "name": s["name"],
+            "display_name": s.get("display_name") or get_display_name(s["name"]),
+            "importance": float(s["share"]),
+            "share": float(s["share"]),
+            "type": "track",
+        }
+        for s in trk.get("skills", [])
+    ]
+    return {
+        "mode": "track",
+        "label": trk["track"],
+        "target_role_soc": f"track:{clean_id}",
+        "target_text": f"{trk['track']}. {trk['description']}",
+        "required_skills": required,
+        "general_skills": [],
+        "n_postings": trk.get("n_postings", 0),
+        "source_note": trk.get("source_note", "LinkedIn job postings 2023-24 sample"),
     }
 
 
@@ -175,7 +206,13 @@ def build_jd_target(jd_text: str, models_dir: str | None = None) -> dict[str, An
     for sk in extracted[:MAX_REQUIRED_TECH_SKILLS]:
         cnt = len(re.findall(re.escape(sk.lower()), jd_lower))
         weight = float(min(3, max(1, cnt)))
-        required.append({"name": sk, "importance": weight, "type": "jd"})
+        required.append({
+            "name": sk,
+            "display_name": get_display_name(sk),
+            "importance": weight,
+            "share": None,
+            "type": "jd",
+        })
     return {
         "mode": "jd",
         "label": "Custom Job Description",
@@ -183,6 +220,8 @@ def build_jd_target(jd_text: str, models_dir: str | None = None) -> dict[str, An
         "target_text": jd_text,
         "required_skills": required,
         "general_skills": [],
+        "n_postings": None,
+        "source_note": None,
     }
 
 
@@ -207,18 +246,28 @@ def score_resume(
             skills_by_section[sec_name] = found
 
     general_set = {g.lower() for g in target.get("general_skills", [])}
-    soft_skills_mentioned = [s for s in resume_skills if s.lower() in general_set]
+    soft_skills_mentioned = [get_display_name(s) for s in resume_skills if s.lower() in general_set]
 
     required = target["required_skills"]
-    matched = [r["name"] for r in required if r["name"].lower() in resume_skills_lower]
+    matched = [r.get("display_name") or get_display_name(r["name"]) for r in required if r["name"].lower() in resume_skills_lower]
     missing = sorted(
-        [r for r in required if r["name"].lower() not in resume_skills_lower],
+        [
+            {
+                "name": r.get("display_name") or get_display_name(r["name"]),
+                "canonical": r["name"],
+                "importance": round(float(r["importance"]), 4),
+                "share": r.get("share"),
+                "type": r.get("type", "technology"),
+            }
+            for r in required
+            if r["name"].lower() not in resume_skills_lower
+        ],
         key=lambda x: x["importance"],
         reverse=True,
     )[:15]
     req_names_lower = {r["name"].lower() for r in required}
     extra = [
-        s
+        get_display_name(s)
         for s in resume_skills
         if s.lower() not in req_names_lower and s.lower() not in general_set
     ]
@@ -366,4 +415,6 @@ def score_resume(
         "tips": tips[:8],
         "detected_links": parsed["detected_links"],
         "extracted_text_preview": text[:PREVIEW_CHARS],
+        "target_n_postings": target.get("n_postings"),
+        "target_source_note": target.get("source_note"),
     }
