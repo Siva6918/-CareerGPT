@@ -220,9 +220,14 @@ export default function PortfolioView({
           }}
         >
           {!header.cover_url && (
-            <div className="flex h-full items-center justify-end px-6 font-mono text-xs text-primary-bright/30">
-              {"const portfolio = await careergpt.profile();"}
-            </div>
+            <div
+              className="h-full w-full opacity-25"
+              style={{
+                backgroundImage:
+                  "radial-gradient(rgba(34, 197, 255, 0.35) 1px, transparent 1px)",
+                backgroundSize: "18px 18px",
+              }}
+            />
           )}
           {editable && (
             <label className="no-print absolute right-3 top-3 flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-bg/85 px-3 py-1.5 text-xs text-text hover:border-primary-bright">

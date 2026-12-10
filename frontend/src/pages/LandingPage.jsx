@@ -270,7 +270,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
             : "border-b border-transparent bg-bg/75"
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-3">
             <LogoMark size={40} />
             <span className="text-xl tracking-wider text-text">CareerGPT</span>
@@ -304,7 +304,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       {/* 1. Hero (split layout) */}
       <section className="relative overflow-hidden border-b border-[var(--border)] py-16 sm:py-24">
         <HeroWebGLBg enabled={rippleEnabled} />
-        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
+        <div className="relative z-10 mx-auto grid max-w-[1380px] items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-6">
             <span className="inline-block rounded-[10px] border border-[var(--border)] bg-surface px-3 py-1 font-mono text-xs uppercase tracking-widest text-primary-bright">
               RGMCET · Placement Prep
@@ -336,7 +336,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       </section>
 
       {/* 2. Five modules as code (distinct visual layouts) */}
-      <section id="modules" className="mx-auto max-w-6xl space-y-12 px-4 py-20 sm:px-6">
+      <section id="modules" className="mx-auto max-w-[1380px] space-y-12 px-4 py-20 sm:px-6 lg:px-8">
         <div className="space-y-2">
           <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">
             // modules
@@ -377,8 +377,13 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
               </p>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="flex aspect-video items-center justify-center rounded-[10px] border border-[var(--border)] bg-bg font-mono text-xs text-muted">
-                [webcam frame · never saved]
+              <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-[10px] border border-[var(--border)] bg-bg p-3 text-center font-mono text-xs text-muted">
+                <div className="flex items-center gap-1.5 text-[11px] text-primary-bright">
+                  <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
+                  <span>LIVE · IN-MEMORY ONLY</span>
+                </div>
+                <Video className="h-6 w-6 text-primary-bright/70" />
+                <span>Camera stream never saved</span>
               </div>
               <div className="space-y-2.5 rounded-[10px] border border-[var(--border)] bg-bg/80 p-3 font-mono text-xs">
                 <div>
@@ -466,7 +471,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       </section>
 
       {/* 3. See it in action (6 videos) */}
-      <section id="videos" className="mx-auto max-w-6xl space-y-14 px-4 py-16 sm:px-6">
+      <section id="videos" className="mx-auto max-w-[1380px] space-y-14 px-4 py-16 sm:px-6 lg:px-8">
         <div className="space-y-2">
           <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">
             // walkthroughs
@@ -488,7 +493,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       </section>
 
       {/* 4. Pipeline (git-graph / CI style) */}
-      <section id="pipeline" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <section id="pipeline" className="mx-auto max-w-[1380px] px-4 py-20 sm:px-6 lg:px-8">
         <div className="mb-10 space-y-2">
           <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">
             // workflow
@@ -520,7 +525,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       </section>
 
       {/* 5. No-Jargon Glossary */}
-      <section id="glossary" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section id="glossary" className="mx-auto max-w-[1380px] px-4 py-16 sm:px-6 lg:px-8">
         <div className="mb-8 space-y-2">
           <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">
             // no jargon
@@ -540,7 +545,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       </section>
 
       {/* 6. Built with */}
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <section className="mx-auto max-w-[1380px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-mono text-xs uppercase tracking-widest text-muted">Built with</span>
           {BUILT_WITH.map((tech) => (
@@ -562,13 +567,14 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
       </section>
 
       {/* 8. Final code-style CTA */}
-      <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+      <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="surface-card flex flex-col items-start justify-between gap-6 p-8 sm:flex-row sm:items-center">
-          <div>
-            <p className="font-mono text-xs text-muted">// ready when you are</p>
-            <code className="mt-1 block font-mono text-lg text-primary-bright sm:text-xl">
-              const you = await careergpt.start();
-            </code>
+          <div className="space-y-1.5">
+            <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">Get started</p>
+            <h2 className="text-2xl text-text">Ready to benchmark your placement prep?</h2>
+            <p className="text-sm text-muted">
+              Run your first resume scan, mock interview, and O*NET skill check in minutes.
+            </p>
           </div>
           <Link to="/register" className="btn-primary shrink-0 px-6 py-3 text-sm">
             Start free
@@ -578,7 +584,7 @@ export default function LandingPage({ rippleEnabled, onToggleRipple }) {
 
       {/* 9. Footer */}
       <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex max-w-[1380px] flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <LogoMark size={38} />
             <div>

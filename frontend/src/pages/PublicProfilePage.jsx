@@ -21,7 +21,7 @@ export default function PublicProfilePage() {
   return (
     <div className="min-h-screen bg-bg text-text">
       <header className="border-b border-[var(--border)] bg-bg/90">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1380px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-3">
             <LogoMark size={36} />
             <span className="text-lg text-text">CareerGPT</span>
@@ -30,7 +30,7 @@ export default function PublicProfilePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6 lg:px-8">
         {loading && <p className="text-muted">Loading public portfolio...</p>}
         {error && (
           <div className="surface-card p-8 text-center">
