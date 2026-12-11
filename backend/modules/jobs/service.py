@@ -316,7 +316,7 @@ def recommend_jobs_for_user(
         top5 = res["jobs"][:5]
         top5_avg = round(sum(j["match_pct"] for j in top5) / len(top5), 1)
         db["users"].update_one(
-            {"user_id": user_id},
+            {"id": user_id},
             {"$set": {"latest_scores.jobs": {"top5_avg_match": top5_avg, "top1_match": top5[0]["match_pct"], "at": _now_iso()}}},
         )
     return res

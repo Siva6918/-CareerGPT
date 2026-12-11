@@ -17,3 +17,5 @@ ml-env/
 .venv/
 env/
 *.pyc
+pilot_export.csv
+crs_pilot_training.csv

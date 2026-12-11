@@ -409,7 +409,7 @@ def finish_interview(user_id: str, db: Any, session_id: str) -> dict[str, Any]:
             delete_session(user_id, db, old["session_id"])
 
     db["users"].update_one(
-        {"user_id": user_id},
+        {"id": user_id},
         {
             "$set": {
                 "latest_scores.interview": {
@@ -423,6 +423,12 @@ def finish_interview(user_id: str, db: Any, session_id: str) -> dict[str, Any]:
             }
         },
     )
+    try:
+        from modules.crs.service import recompute_and_store
+
+        recompute_and_store(user_id, db)
+    except Exception:
+        pass
 
     return {
         "report_id": report_id,

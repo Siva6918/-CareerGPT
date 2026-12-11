@@ -228,6 +228,12 @@ def analyze_resume(
         {"id": user_id},
         {"$set": {"latest_scores.ats": {"score": scored["ats_score"], "analysis_id": analysis_id, "resume_id": res_doc["id"], "at": created_at}}},
     )
+    try:
+        from modules.crs.service import recompute_and_store
+
+        recompute_and_store(user_id, db)
+    except Exception:
+        pass
 
     return {k: v for k, v in analysis_doc.items() if k not in {"_id", "owner_id", "created_ts"}}
 

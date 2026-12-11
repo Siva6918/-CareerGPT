@@ -70,7 +70,14 @@ def upsert_profile(user_id: str, data: dict[str, Any]) -> dict[str, Any]:
 def update_profile():
     user_id = get_jwt_identity()
     payload = ProfileSchema.model_validate(request.get_json(silent=True) or {})
-    return jsonify(upsert_profile(user_id, payload.model_dump())), 200
+    res = upsert_profile(user_id, payload.model_dump())
+    try:
+        from modules.crs.service import recompute_and_store
+
+        recompute_and_store(user_id, get_db())
+    except Exception:
+        pass
+    return jsonify(res), 200
 
 
 @profile_bp.get("/profile/full")
@@ -94,6 +101,13 @@ def put_section(section: str):
         updated = update_section(user_id, section, body.get("data", body))
     except ValueError as exc:
         return api_error("VALIDATION_ERROR", str(exc), status=400)
+    if section in {"education", "coding"}:
+        try:
+            from modules.crs.service import recompute_and_store
+
+            recompute_and_store(user_id, get_db())
+        except Exception:
+            pass
     return jsonify(updated), 200
 
 

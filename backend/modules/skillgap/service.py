@@ -522,7 +522,7 @@ def analyze_skillgap(
         db["roadmaps"].insert_one(roadmap_doc)
         db["skillgap_analyses"].insert_one(analysis_doc)
         db["users"].update_one(
-            {"user_id": user_id},
+            {"id": user_id},
             {
                 "$set": {
                     "latest_scores.skillgap": {
@@ -535,6 +535,12 @@ def analyze_skillgap(
                 }
             },
         )
+        try:
+            from modules.crs.service import recompute_and_store
+
+            recompute_and_store(user_id, db)
+        except Exception:
+            pass
 
     return {
         "analysis_id": analysis_id,
