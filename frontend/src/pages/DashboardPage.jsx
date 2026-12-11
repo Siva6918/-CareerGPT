@@ -93,12 +93,29 @@ export default function DashboardPage() {
           ? `${savedCount} saved`
           : "Not started",
     },
-    { key: "crs", title: "Readiness (CRS)", to: "/app/crs", status: "Done (Mock)" },
+    {
+      key: "crs",
+      title: "Readiness (CRS)",
+      to: "/app/crs",
+      status: crs?.crs != null ? `${crs.crs}/100 · ${crs.mode === "trained" ? "Trained" : "Provisional"}` : "Unlock (2+ modules)",
+    },
   ];
-  const score = crs?.crs ?? 0;
-  const radius = 54;
+  const rawScore = crs?.crs;
+  const hasScore = rawScore !== null && rawScore !== undefined;
+  const score = hasScore ? rawScore : 0;
+  const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (score / 100) * circumference;
+
+  const formatDim = (feat, suffix = "%") => {
+    if (!feat?.available || feat.value === null || feat.value === undefined) return "—";
+    if (suffix === "/10" && feat.raw_value && typeof feat.raw_value === "object") {
+      return `${feat.raw_value.cgpa} / 10`;
+    }
+    return `${Math.round(feat.value * 100)}%`;
+  };
+
+  const topAction = crs?.next_actions?.[0];
 
   return (
     <div className="space-y-6">
@@ -108,7 +125,10 @@ export default function DashboardPage() {
           <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">
             <Term name="CRS">Career Readiness Score</Term>
           </p>
-          <div className="relative my-4 flex items-center justify-center">
+          <div
+            className="relative my-4 flex items-center justify-center rounded-full"
+            style={{ boxShadow: "0 0 24px rgba(34, 197, 255, 0.25)" }}
+          >
             <svg className="h-36 w-36 -rotate-90" viewBox="0 0 128 128">
               <circle
                 cx="64"
@@ -131,29 +151,45 @@ export default function DashboardPage() {
               />
             </svg>
             <div className="absolute text-center">
-              <span className="font-mono text-3xl text-gold">{score}</span>
+              <span className="font-mono text-3xl text-gold">{hasScore ? score : "--"}</span>
               <span className="block font-mono text-xs text-muted">/ 100</span>
             </div>
           </div>
-          <p className="text-sm text-text">{crs?.label}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-text">{crs?.band || "Complete 2+ modules"}</p>
+            <span className="rounded-full border border-[var(--border)] bg-bg/70 px-2 py-0.5 font-mono text-[10px] text-muted">
+              {crs?.mode === "trained" ? "Trained" : "Provisional"}
+            </span>
+          </div>
           <p className="mt-1 text-xs text-muted">
             Target: {profile?.target_role_title || "Software Developers"}
           </p>
+          <Link to="/app/crs" className="mt-3 text-xs text-primary-bright hover:underline">
+            View CRS details →
+          </Link>
         </div>
 
         {/* Five Feature Scores */}
         <div className="glass-card rounded-2xl p-6 lg:col-span-8">
-          <h2 className="mb-4 text-lg text-text">Readiness Feature Breakdown</h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg text-text">Readiness Feature Breakdown</h2>
+            {topAction && (
+              <Link
+                to={topAction.action?.route || "/app/crs"}
+                className="rounded-lg border border-primary-bright/40 bg-bg/70 px-3 py-1 text-xs text-primary-bright hover:bg-surface-2/60"
+              >
+                Next: {topAction.action?.label}
+                {topAction.potential_gain ? ` (+${topAction.potential_gain} pts)` : ""}
+              </Link>
+            )}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { label: "ATS Score", val: `${crs?.features?.ats ?? 0}%` },
-              { label: "Answer Quality", val: `${crs?.features?.answer_quality ?? 0}%` },
-              { label: "Composure", val: `${crs?.features?.composure ?? 0}%` },
-              {
-                label: "Skill Gap Ratio",
-                val: `${Math.round((crs?.features?.skill_gap_ratio ?? 0) * 100)}%`,
-              },
-              { label: "CGPA", val: `${crs?.features?.cgpa ?? 0} / 10` },
+              { label: "ATS Score", val: formatDim(crs?.features?.ats_score) },
+              { label: "Answer Quality", val: formatDim(crs?.features?.answer_quality) },
+              { label: "Composure", val: formatDim(crs?.features?.composure) },
+              { label: "Skill Readiness", val: formatDim(crs?.features?.skill_readiness) },
+              { label: "Academics (CGPA)", val: formatDim(crs?.features?.academics, "/10") },
             ].map((item) => (
               <div
                 key={item.label}
