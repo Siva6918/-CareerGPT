@@ -46,12 +46,19 @@ def get_health():
     emotion_ok = (models_dir / "emotion_cnn.tflite").exists() or (models_dir / "emotion_cnn.keras").exists()
     faiss_ok = (models_dir / "skills.faiss").exists() and (models_dir / "jobs.faiss").exists()
     ocr_ok = is_tesseract_available()
+    db_status = check_db_health()
+
+    from app import get_app_warmup_status
+
+    app_warmup = get_app_warmup_status()
+    is_warming = any(v == "loading" for v in app_warmup.values()) or warmup.get("status") == "loading"
+    overall_status = "degraded" if db_status != "up" else ("warming" if is_warming else "ok")
 
     return (
         jsonify(
             {
-                "status": "ok",
-                "db": check_db_health(),
+                "status": overall_status,
+                "db": db_status,
                 "ocr": "up" if ocr_ok else "down",
                 "tesseract": "up" if ocr_ok else "down",
                 "llm": {"status": "up" if providers else "down", "providers": providers},
@@ -59,6 +66,7 @@ def get_health():
                 "vosk": "up" if vosk_ok else "down",
                 "emotion_model": "up" if emotion_ok else "down",
                 "faiss_indexes": "up" if faiss_ok else "down",
+                "warmup": {**app_warmup, "stt_detail": warmup.get("status", "idle")},
                 "version": "0.3.0",
             }
         ),
