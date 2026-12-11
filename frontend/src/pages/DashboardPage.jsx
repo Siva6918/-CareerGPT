@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { extractApiError } from "../api/client";
 import { fetchCrs } from "../api/crs";
 import { getSavedJobs } from "../api/jobs";
-import { fetchMentorNext } from "../api/mentor";
+import { fetchMentorNext, sendMentorFeedback } from "../api/mentor";
 import { getResumeHistory } from "../api/resume";
 import Term from "../components/Term";
 import { useAuth } from "../context/AuthContext";
@@ -24,6 +24,8 @@ export default function DashboardPage() {
   const [savedCount, setSavedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [whyOpen, setWhyOpen] = useState(false);
+  const [mentorBusy, setMentorBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -206,19 +208,91 @@ export default function DashboardPage() {
       {/* Mentor Agent Speech Bubble */}
       {mentor && (
         <div className="glass-card rounded-2xl p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="space-y-2">
-              <span className="font-mono text-xs uppercase tracking-wider text-gold">
-                <Term name="Mentor agent">Mentor Agent</Term> · Weakest area: {mentor.weakest_dimension}
-              </span>
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+            <div className="flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <img
+                  src="/logo.png"
+                  alt="CareerGPT Mentor"
+                  className="h-7 w-7 rounded-lg border border-[var(--border)] bg-bg object-cover"
+                />
+                <span className="font-mono text-xs uppercase tracking-wider text-gold">
+                  <Term name="Mentor agent">Mentor Agent</Term> · Focus: {mentor.weakest_dimension}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setWhyOpen((v) => !v)}
+                  className="rounded-md border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-primary-bright hover:bg-surface-2/60"
+                >
+                  Why this?
+                </button>
+              </div>
+
               <div className="relative rounded-2xl border border-primary-bright/40 bg-surface-2/70 p-4 font-hand text-xl text-text">
                 “{mentor.message}”
               </div>
-              <p className="text-xs text-muted">{mentor.reason}</p>
+
+              {mentor.last_outcome?.crs_delta != null && (
+                <p className="text-xs text-success">
+                  Last action ({mentor.last_outcome.type}): readiness{" "}
+                  {mentor.last_outcome.crs_delta >= 0 ? `+${mentor.last_outcome.crs_delta}` : mentor.last_outcome.crs_delta} pts.
+                </p>
+              )}
+
+              {whyOpen && (
+                <div className="rounded-xl border border-[var(--border)] bg-bg/80 p-3 text-xs text-muted">
+                  <p>{mentor.reason}</p>
+                  {mentor.expected_gain != null && (
+                    <p className="mt-1 font-mono text-primary-bright">
+                      Estimated gain: +{mentor.expected_gain} readiness pts
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
-            <Link to="/app/skillgap" className="btn-primary shrink-0 rounded-xl px-5 py-2.5 text-sm">
-              Open Roadmap
-            </Link>
+
+            <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-end">
+              <Link
+                to={mentor.action?.route || "/app/mentor"}
+                className="btn-primary shrink-0 rounded-xl px-5 py-2.5 text-sm"
+              >
+                {mentor.action?.label || "Take Action"}
+              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={mentorBusy}
+                  onClick={async () => {
+                    setMentorBusy(true);
+                    try {
+                      await sendMentorFeedback(mentor.action_id, "snoozed");
+                      setMentor(await fetchMentorNext(true));
+                    } finally {
+                      setMentorBusy(false);
+                    }
+                  }}
+                  className="rounded-lg border border-[var(--border)] px-3 py-1 text-xs text-muted hover:text-text disabled:opacity-50"
+                >
+                  Not now
+                </button>
+                <button
+                  type="button"
+                  disabled={mentorBusy}
+                  onClick={async () => {
+                    setMentorBusy(true);
+                    try {
+                      await sendMentorFeedback(mentor.action_id, "dismissed");
+                      setMentor(await fetchMentorNext(true));
+                    } finally {
+                      setMentorBusy(false);
+                    }
+                  }}
+                  className="rounded-lg border border-[var(--border)] px-3 py-1 text-xs text-muted hover:text-text disabled:opacity-50"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
