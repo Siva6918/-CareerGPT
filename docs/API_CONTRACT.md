@@ -29,8 +29,11 @@ Common error codes: `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `FORBIDDEN` 
 ## 1. Health
 
 ### `GET /api/health`
+
 Public.
+
 - **Response `200`**:
+
 ```json
 {
   "status": "ok",
@@ -45,18 +48,25 @@ Public.
 ## 2. Auth & Profile
 
 ### `POST /api/auth/register`
+
 Public.
+
 - **Body**: `{ "name": "string", "email": "string", "password": "string", "roll_no": "string?" }`
 - **Response `201`**: `{ "token": "<jwt>", "user": { "id": "string", "name": "string", "email": "string", "roll_no": "string|null" } }`
 
 ### `POST /api/auth/login`
+
 Public.
+
 - **Body**: `{ "email": "string", "password": "string" }`
 - **Response `200`**: `{ "token": "<jwt>", "user": { "id": "string", "name": "string", "email": "string", "roll_no": "string|null" } }`
 
 ### `GET /api/auth/me`
+
 Protected.
+
 - **Response `200`**:
+
 ```json
 {
   "user": { "id": "string", "name": "string", "email": "string", "roll_no": "string|null" },
@@ -72,10 +82,13 @@ Protected.
   "onboarding_done": true
 }
 ```
+
 (`profile` is `null` and `onboarding_done` is `false` until `PUT /api/profile` succeeds.)
 
 ### `PUT /api/profile`
+
 Protected.
+
 - **Body**:
   - `cgpa`: float (`0` to `10`)
   - `branch`: string (non-empty)
@@ -87,8 +100,11 @@ Protected.
 - **Response `200`**: `{ "profile": { ... }, "onboarding_done": true }`
 
 ### `GET /api/roles?q=`
+
 Protected. Reads MongoDB collection `onet_roles` (falls back to a static list of 15 tech roles if empty or unavailable).
+
 - **Response `200`**:
+
 ```json
 [
   { "soc_code": "15-1252.00", "title": "Software Developers", "is_tech": true }
@@ -102,8 +118,11 @@ Protected. Reads MongoDB collection `onet_roles` (falls back to a static list of
 Error codes: `UNSUPPORTED_TYPE`, `FILE_TOO_LARGE`, `ENCRYPTED_PDF`, `OCR_UNAVAILABLE`, `OCR_UNREADABLE`, `TOO_MANY_PAGES`, `PARSE_TIMEOUT`, `ROLE_NOT_FOUND`, `JD_TOO_SHORT`, `RATE_LIMITED`.
 
 ### `POST /api/resume/analyze`
+
 Protected (10 analyses/min rate limit). Accepts either `multipart/form-data` (`file`: PDF/DOCX/PNG/JPG <= 5 MB, max 8 pages, plus `target_role_soc` or `jd_text`) OR JSON (`{ "resume_id": "string", "target_role_soc"?, "jd_text"? }`). JD wins if both are sent; falls back to profile's `target_role_soc`.
+
 - **Response `200`**:
+
 ```json
 {
   "analysis_id": "ana_...",
@@ -134,21 +153,27 @@ Protected (10 analyses/min rate limit). Accepts either `multipart/form-data` (`f
 ```
 
 ### `GET /api/resume/list`
+
 Protected. Returns `{ "resumes": [{ "resume_id", "filename", "kind", "size", "created_at", "latest_score", "latest_analysis_id", "latest_target" }] }`.
 
 ### `GET /api/resume/:id/file`
+
 Protected (owner-only). Downloads original file from GridFS `resume_files`.
 
 ### `DELETE /api/resume/:id`
+
 Protected (owner-only). Deletes GridFS file, `resumes` record, all `resume_analyses` for that resume, and clears `users.latest_scores.ats` if it came from this resume.
 
 ### `GET /api/resume/analysis/:analysis_id`
+
 Protected (owner-only). Returns the stored analysis object.
 
 ### `GET /api/resume/history`
+
 Protected. Returns `{ "history": [{ "analysis_id", "resume_id", "target_label", "ats_score", "created_at" }] }` (latest 20).
 
 ### `POST /api/resume/:id/apply-skills`
+
 Protected (owner-only). Body: `{ "skills": ["Python", "Docker"] }`. Adds confirmed skills to `portfolios.skills` tagged `"from_resume": true` without duplicates.
 
 ---
@@ -156,9 +181,12 @@ Protected (owner-only). Body: `{ "skills": ["Python", "Docker"] }`. Adds confirm
 ## 4. Module 4 — Job Recommender (Real Implementation)
 
 ### `POST /api/jobs/recommend`
+
 Protected. Rate-limited to `30` requests/min/user. Returns `400 NO_PROFILE_DATA` if the user has neither a resume nor skills.
+
 - **Body**: `{ "resume_id": "string?", "track": "string?", "k": 10, "skills": ["string"]?, "filters": { "experience": "string?", "work_type": "string?", "remote": false, "location_query": "string?" } }` (`k` default `10`, range `1..30`)
 - **Response `200`**:
+
 ```json
 {
   "jobs": [
@@ -187,12 +215,15 @@ Protected. Rate-limited to `30` requests/min/user. Returns `400 NO_PROFILE_DATA`
 ```
 
 ### `GET /api/jobs/facets`
+
 Protected. Returns `{ "experience_levels": [], "work_types": [], "has_posted_date": false, "has_remote_flag": true, "dataset_note": "..." }`.
 
 ### `GET /api/jobs/:job_id`
+
 Protected. Returns full stored metadata for one job posting plus `extracted_skills[]` and `is_saved`.
 
 ### `GET /api/jobs/saved`, `POST /api/jobs/saved`, `DELETE /api/jobs/saved/:job_id`
+
 Protected (per-user `saved_jobs` collection). `POST` body `{ "job_id": "string" }`.
 
 ---
@@ -200,9 +231,12 @@ Protected (per-user `saved_jobs` collection). `POST` body `{ "job_id": "string" 
 ## 5. Module 3 — Skill Gap & Roadmap (Real Implementation)
 
 ### `POST /api/skillgap/analyze`
+
 Protected. Rate-limited to `20` requests/min/user.
+
 - **Body**: `{ "resume_id": "string?", "target": "track:full-stack | 15-1252.00 | job:<id>", "weeks": 4, "hours_per_week": 10, "self_ratings": { "React": 1 }? }` (`weeks` `2..8`, `hours_per_week` `3..30`, ratings `0..3`)
 - **Response `200`**:
+
 ```json
 {
   "analysis_id": "sg_...",
@@ -220,111 +254,63 @@ Protected. Rate-limited to `20` requests/min/user.
 ```
 
 ### `GET /api/skillgap/latest`
+
 Protected. Returns the user's latest saved Skill Gap analysis & roadmap, or `{ "analysis": null }`.
 
 ### `PATCH /api/skillgap/roadmap/:id/tasks/:task_id`
+
 Protected (owner-only). Body `{ "done": true }`. Updates task completion and `users.latest_scores.roadmap_progress`.
 
 ### `POST /api/skillgap/skills/learned`
+
 Protected. Body `{ "skill": "React" }`. Adds skill to `portfolios.skills` tagged `"self-reported"` (no duplicates) and recomputes `gap_ratio`.
 
 ### `POST /api/skillgap/roadmap/:id/regenerate`
+
 Protected (owner-only). Body `{ "weeks": 6?, "hours_per_week": 12? }`. Rebuilds roadmap for the stored analysis.
 
 ---
 
-## 6. Module 2 — Mock Interview
+## 6. Module 2 — Mock Interview (Real Implementation)
 
-Questions are generated live at runtime by the LLM (no stored question bank). Video is never stored.
+Questions are generated live at runtime by the LLM (Gemini primary, Groq fallback, or emergency hand-written bank). Video frames are processed in memory and never saved; audio is deleted immediately after Whisper transcription.
 
 ### `POST /api/interview/start`
-Protected.
-- **Body**: `{ "target_role_soc": "string", "type": "technical" | "hr" | "mixed", "num_questions": 5 }`
-- **Response `200`**:
-```json
-{
-  "mock": true,
-  "session_id": "int_mock_001",
-  "question": {
-    "id": "q1",
-    "text": "Walk me through how you would design a rate-limited REST API for a student portal.",
-    "category": "technical"
-  }
-}
-```
+Protected. Refuses with `403 CONSENT_REQUIRED` if `consent_camera_mic` is false for `video_audio`/`audio_only`, or `409 ACTIVE_SESSION_EXISTS` if an active session exists (< 60 min inactivity).
+- **Body**: `{ "target_role_soc": "string?", "track": "string?", "type": "technical|hr|mixed", "num_questions": 5, "difficulty_start": 1, "mode": "video_audio|audio_only|text_only", "focus_area": "string?" }`
+- **Response `200`**: `{ "session_id": "int_...", "question": { "id": "q_...", "text": "...", "category": "technical", "difficulty": 1 }, "total": 5, "consent_ok": true, "mode": "video_audio", "question_source": "llm|emergency" }`
+
+### `POST /api/interview/transcribe`
+Protected (owner-only). Multipart `{ session_id, question_id, audio }` (webm/ogg/mp4/wav, max 10 MB / 120s). Returns `{ "transcript": "...", "duration_s": 14.2, "stt_confidence": 0.91 }` or `422 NO_SPEECH`.
 
 ### Socket.IO Namespace `/interview`
-- Client emits `frame`: `{ "session_id": "string", "jpeg_base64": "string" }` (~1 fps). Frames are processed in memory and never saved.
-- Server emits `emotion`:
-```json
-{
-  "mock": true,
-  "t": 1700000000.0,
-  "label": "neutral",
-  "probs": {
-    "angry": 0.02,
-    "disgust": 0.01,
-    "fear": 0.04,
-    "happy": 0.14,
-    "sad": 0.03,
-    "surprise": 0.04,
-    "neutral": 0.72
-  }
-}
-```
+- Auth: JWT passed in `auth: { token }`. Unauthenticated connections are rejected.
+- Client emits `frame`: `{ "session_id": "string", "ts": 1.0, "jpeg": <binary|base64> }` (~1 fps; dropped immediately if server is busy).
+- Server emits `emotion`: `{ "ts": 1.0, "label": "neutral", "probs": { "angry": 0.01, ... }, "face": true }`.
 
 ### `POST /api/interview/answer`
 Protected.
 - **Body**: `{ "session_id": "string", "question_id": "string", "transcript": "string" }`
-- **Response `200`**:
-```json
-{
-  "mock": true,
-  "rubric": {
-    "correctness": 8,
-    "completeness": 7,
-    "relevance": 9,
-    "clarity": 8
-  },
-  "feedback": "Good explanation of token-bucket rate limiting; mention Redis TTL for distributed state.",
-  "next_question": {
-    "id": "q2",
-    "text": "Tell me about a time you debugged a tricky issue under a tight deadline.",
-    "category": "hr"
-  }
-}
-```
-(`next_question` is `null` after the final question.)
+- **Response `200`**: `{ "rubric": { "correctness": 8, "completeness": 7, "relevance": 9, "clarity": 8 }, "covered_points": [], "missing_points": [], "feedback": "...", "scoring_mode": "llm|fallback|rule", "next_question": { ... } | null }`
 
 ### `POST /api/interview/finish`
 Protected.
 - **Body**: `{ "session_id": "string" }`
-- **Response `200`**:
-```json
-{
-  "mock": true,
-  "answer_quality": 80,
-  "composure": 84,
-  "emotion_summary": {
-    "neutral": 68,
-    "happy": 20,
-    "fear": 6,
-    "surprise": 4,
-    "sad": 2,
-    "angry": 0,
-    "disgust": 0
-  },
-  "report_id": "rep_mock_001"
-}
-```
+- **Response `200`**: `{ "report_id": "rep_...", "session_id": "int_...", "answer_quality": 80.0, "estimated": false, "dimension_means": { ... }, "composure": 84.2, "emotion_summary": { ... }, "emotion_timeline": [], "per_question": [] }`
+
+### `GET /api/interview/sessions`, `GET /api/interview/report/:id`, `DELETE /api/interview/session/:id`
+Protected (owner-only). Lists up to 20 latest sessions, fetches full report, or deletes session + report.
 
 ---
 
 ## 7. Module 5 — Career Readiness Score (CRS)
 
 ### `GET /api/crs`
+
 Protected.
+
 - **Response `200`**:
+
 ```json
 {
   "mock": true,
@@ -357,9 +343,12 @@ Protected.
 ## 8. Mentor Agent
 
 ### `POST /api/mentor/next`
+
 Protected.
+
 - **Body**: `{}` (optional context)
 - **Response `200`**:
+
 ```json
 {
   "mock": true,
@@ -373,7 +362,6 @@ Protected.
 }
 ```
 
-
 ---
 
 ## 9. Living Portfolio & Coding Integrations
@@ -385,5 +373,7 @@ Protected.
 - `POST /api/profile/coding/connect` `{ platform, username }` -> synced platform record
 - `POST /api/profile/coding/sync` `{ platform }` -> synced platform record (6h cache, 5m manual refresh cooldown; returns `stale: true` with saved data if upstream fails)
 - `PUT /api/profile/visibility` `{ username, is_public, public_sections }` -> updated portfolio
+- 
+- 
 - `GET /api/public/:username` (public, no auth) -> public-only filtered portfolio (`404` if private or missing)
 - `POST /api/dev/seed-profile` (`FLASK_ENV=development` only) -> seeds sample student portfolio (`is_sample: true`)
