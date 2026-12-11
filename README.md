@@ -47,6 +47,7 @@ cd ..
 - **Frontend unit tests & build:** `cd frontend; npm test; npm run build`
 - **End-to-end Playwright suite (isolated `careergpt_test` DB):** `cd frontend; npm run e2e`
 - **Link catalog check (run before demo):** `cd backend; .\venv\Scripts\python.exe scripts/check_links.py`
+- **Production deployment & viva backup:** see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/RUNBOOK.md](docs/RUNBOOK.md)
 
 ## Known Limitations
 - **CRS** is a readiness indicator (provisional equal weights until 60–100+ pilot rows train `crs_multimodal.joblib`), not a placement probability.

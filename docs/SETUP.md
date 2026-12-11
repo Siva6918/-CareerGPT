@@ -30,3 +30,6 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## 5. Production Deployment
+See [docs/DEPLOYMENT.md](DEPLOYMENT.md) for Docker Compose + Caddy HTTPS deployment (Target A) and the Windows + Cloudflare Tunnel viva backup (Target B).
