@@ -1,0 +1,12 @@
+{
+  "name": "careergpt-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "e2e": "node run_e2e.mjs --no-llm",
+    "e2e:live": "node run_e2e.mjs --live-llm"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0"
+  }
+}
