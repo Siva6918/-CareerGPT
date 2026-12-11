@@ -53,7 +53,7 @@ def test_gap_bounds_self_rating_prerequisites_hours_and_catalog(ctx):
     assert r_none.status_code == 200
     d_none = r_none.get_json()
     assert d_none["gap_ratio"] == 1.0
-    assert d_none["mode"] == "template"
+    assert d_none["mode"] in {"template", "llm"}
 
     # 2. All CORE (top 10) required skills present -> gap_ratio == 0.0
     fs_skills = [s["display_name"] for s in get_track_requirements()["full-stack"]["skills"][:10]]

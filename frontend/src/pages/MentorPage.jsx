@@ -150,7 +150,7 @@ export default function MentorPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-[var(--border)] bg-bg/70 px-2.5 py-0.5 font-mono text-xs text-muted">
-              Mode: {rec.mode === "llm" ? "AI-worded" : "Rule template"}
+              {rec.mode === "llm" ? "AI-written" : "Rule-based fallback"}
             </span>
             {rec.expected_gain != null && (
               <span className="rounded-full border border-primary-bright/40 bg-primary-bright/10 px-2.5 py-0.5 font-mono text-xs text-primary-bright">

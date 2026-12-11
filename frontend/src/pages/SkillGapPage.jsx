@@ -342,7 +342,9 @@ export default function SkillGapPage() {
                   <GitBranch className="h-4 w-4 text-primary-bright" />
                   skills.diff() — rate what you already know
                 </div>
-                <span className="font-mono text-[11px] text-muted">mode: {data.mode}</span>
+                <span className="font-mono text-[11px] text-muted">
+                  {data.mode === "llm" ? "AI-written" : "Rule-based fallback"}
+                </span>
               </div>
 
               {/* Covered (green +) */}

@@ -75,11 +75,13 @@ export default function InterviewReportPage() {
         <div className="flex flex-col items-center justify-center rounded-[18px] border border-primary-bright/30 bg-surface p-6 shadow-[0_0_24px_rgba(34,197,255,0.12)] lg:col-span-4">
           <p className="font-mono text-xs uppercase tracking-widest text-primary-bright">Answer Quality</p>
           <p className="mt-3 font-mono text-4xl text-text">{report.answer_quality}/100</p>
-          {report.estimated && (
-            <span className="mt-2 rounded bg-warn/15 px-2.5 py-0.5 font-mono text-[11px] text-warn">
-              Estimated score (AI judge unavailable)
-            </span>
-          )}
+          <span
+            className={`mt-2 rounded px-2.5 py-0.5 font-mono text-[11px] ${
+              report.estimated ? "bg-warn/15 text-warn" : "bg-primary-bright/15 text-primary-bright"
+            }`}
+          >
+            {report.estimated ? "Rule-based fallback" : "AI-written"}
+          </span>
           <div className="mt-5 w-full border-t border-[var(--border)] pt-4 text-center">
             <p className="font-mono text-xs text-muted">Composure (expression-based, advisory)</p>
             <p className="mt-1 font-mono text-2xl text-gold">

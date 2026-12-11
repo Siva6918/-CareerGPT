@@ -331,14 +331,31 @@ def test_warmup_wav_vosk_fallback_followup_and_live_captions(ctx, monkeypatch):
     from modules.interview.routes import _VOSK_SESSIONS
 
     if get_vosk_model() is None:
-        pytest.skip("Vosk model not installed; skipping live Socket.IO PCM test")
+        pytest.fail("Vosk model not found; expected resolve_vosk_model_dir() to locate vosk-model-small-en-in-0.4")
+
+    import time
+    import wave
+
+    fixture_wav = Path(__file__).resolve().parent / "fixtures" / "sample_speech.wav"
+    assert fixture_wav.exists(), "sample_speech.wav fixture missing"
+    with wave.open(str(fixture_wav), "rb") as wf:
+        pcm_all = wf.readframes(wf.getnframes())
 
     token = h["Authorization"].split("Bearer ", 1)[1]
     sio = socketio.test_client(app, namespace="/interview", auth={"token": token})
     assert sio.is_connected(namespace="/interview")
     sio.emit("audio_start", {"session_id": "s1", "question_id": "q1", "sample_rate": 16000}, namespace="/interview")
-    sio.emit("audio_chunk", {"pcm": bytes(6400)}, namespace="/interview")
+    t0 = time.perf_counter()
+    chunk_size = 6400  # 200 ms of 16kHz 16-bit mono PCM
+    for i in range(0, len(pcm_all), chunk_size):
+        sio.emit("audio_chunk", {"pcm": pcm_all[i : i + chunk_size]}, namespace="/interview")
     sio.emit("audio_end", {}, namespace="/interview")
+    delay_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    received = [pkt for pkt in sio.get_received(namespace="/interview") if pkt["name"] == "caption"]
+    assert len(received) >= 1
+    final_captions = [pkt["args"][0]["text"] for pkt in received if pkt["args"][0].get("text")]
+    assert len(final_captions) >= 1
+    print(f"Vosk live-caption Socket.IO test: {len(received)} events, final={final_captions[-1]!r}, total_stream_ms={delay_ms}")
     sio.disconnect(namespace="/interview")
     assert len(_VOSK_SESSIONS) == 0
 

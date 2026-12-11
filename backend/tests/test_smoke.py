@@ -56,13 +56,34 @@ class FakeCollection:
     def insert_one(self, doc: dict[str, Any]) -> None:
         self.docs.append(dict(doc))
 
+    @staticmethod
+    def _apply_set(doc: dict[str, Any], set_map: dict[str, Any]) -> dict[str, Any]:
+        out = dict(doc)
+        for key, val in set_map.items():
+            if "." in key:
+                parts = key.split(".")
+                cur = out
+                for part in parts[:-1]:
+                    nxt = cur.get(part)
+                    if not isinstance(nxt, dict):
+                        nxt = {}
+                    else:
+                        nxt = dict(nxt)
+                    cur[part] = nxt
+                    cur = nxt
+                cur[parts[-1]] = val
+            else:
+                out[key] = val
+        return out
+
     def update_one(self, query: dict[str, Any], update: dict[str, Any], upsert: bool = False) -> None:
+        set_map = update.get("$set", {})
         for idx, doc in enumerate(self.docs):
             if self._matches(doc, query):
-                self.docs[idx] = {**doc, **update.get("$set", {})}
+                self.docs[idx] = self._apply_set(doc, set_map)
                 return
         if upsert:
-            self.docs.append({**query, **update.get("$set", {})})
+            self.docs.append(self._apply_set(dict(query), set_map))
 
     def delete_one(self, query: dict[str, Any]) -> None:
         for idx, doc in enumerate(self.docs):

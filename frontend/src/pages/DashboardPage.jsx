@@ -219,6 +219,9 @@ export default function DashboardPage() {
                 <span className="font-mono text-xs uppercase tracking-wider text-gold">
                   <Term name="Mentor agent">Mentor Agent</Term> · Focus: {mentor.weakest_dimension}
                 </span>
+                <span className="rounded-full border border-[var(--border)] bg-bg/70 px-2 py-0.5 font-mono text-[10px] text-muted">
+                  {mentor.mode === "llm" ? "AI-written" : "Rule-based fallback"}
+                </span>
                 <button
                   type="button"
                   onClick={() => setWhyOpen((v) => !v)}
