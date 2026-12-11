@@ -282,9 +282,7 @@ export default function InterviewPage() {
 
     dispatch({ type: "START_TRANSCRIBING" });
     const wavBlob = encodeWavFromInt16Chunks(chunks, 16000);
-    if (voiceOn) {
-      tts.speak("Got it, let me review that.");
-    }
+    voice.speak("Got it, let me review that.");
     let provisionalShown = false;
     const slowTimer = setTimeout(() => {
       if (liveTextRef.current) {

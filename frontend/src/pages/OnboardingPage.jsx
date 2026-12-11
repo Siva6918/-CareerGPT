@@ -205,9 +205,14 @@ export default function OnboardingPage() {
 
           {step === 3 && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-[var(--border)] bg-bg/70 p-4 text-sm text-muted">
-                Camera and microphone are used only during mock interviews. Video is never stored;
-                only scores and transcripts are saved.
+              <div className="rounded-xl border border-[var(--border)] bg-bg/70 p-4 text-xs leading-relaxed text-muted">
+                <p>
+                  <strong className="text-text">How your data is handled:</strong> Your uploaded resume is kept until you delete it.
+                  During mock interviews, video frames are processed in memory and never stored, and audio recordings are deleted
+                  immediately after transcription. Only the question and your answer text are sent to the AI provider (free-tier AI
+                  providers may use submitted text to improve their products). Optional anonymous pilot rows are collected only if
+                  you explicitly opt in on the CRS page.
+                </p>
               </div>
               <label className="flex cursor-pointer items-start gap-3 text-sm text-text">
                 <input

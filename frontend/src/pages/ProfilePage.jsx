@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { extractApiError } from "../api/client";
+import { useNavigate } from "react-router-dom";
+import apiClient, { extractApiError } from "../api/client";
 import {
   connectCodingPlatform,
   fetchFullPortfolio,
@@ -10,12 +11,17 @@ import {
   uploadProfileAsset,
 } from "../api/profile";
 import PortfolioView from "../components/PortfolioView";
+import { useAuth } from "../context/AuthContext";
 
 export default function ProfilePage() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [savingLabel, setSavingLabel] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     fetchFullPortfolio()
@@ -34,6 +40,7 @@ export default function ProfilePage() {
   if (!data) return null;
 
   return (
+    <>
     <PortfolioView
       portfolio={data.portfolio}
       codingStats={data.coding_stats}
@@ -70,5 +77,53 @@ export default function ProfilePage() {
         flashSaved();
       }}
     />
+    <div className="mx-auto mt-6 max-w-6xl rounded-2xl border border-danger/30 bg-surface/80 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm text-danger">Delete Account &amp; All Data</h3>
+          <p className="mt-1 text-xs text-muted">
+            Permanently removes your account, resume files, interviews, skill roadmaps, CRS history, mentor log, and pilot rows.
+          </p>
+        </div>
+        {!confirmDelete ? (
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="rounded-xl border border-danger/50 px-4 py-2 text-xs text-danger hover:bg-danger/10"
+          >
+            Delete my account
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                try {
+                  await apiClient.delete("/api/me");
+                  logout();
+                  navigate("/", { replace: true });
+                } catch (err) {
+                  setError(extractApiError(err));
+                  setDeleting(false);
+                }
+              }}
+              className="rounded-xl bg-danger px-4 py-2 text-xs text-white disabled:opacity-50"
+            >
+              {deleting ? "Deleting..." : "Confirm permanent delete"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="btn-secondary rounded-xl px-3 py-2 text-xs"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+    </>
   );
 }

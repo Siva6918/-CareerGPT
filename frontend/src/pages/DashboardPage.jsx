@@ -8,14 +8,6 @@ import { getResumeHistory } from "../api/resume";
 import Term from "../components/Term";
 import { useAuth } from "../context/AuthContext";
 
-const MODULE_LINKS = [
-  { key: "resume", title: "Resume ATS", to: "/app/resume", status: "Done (Mock)" },
-  { key: "interview", title: "Mock Interview", to: "/app/interview", status: "Not started" },
-  { key: "skillgap", title: "Skill Gap", to: "/app/skillgap", status: "Done (Mock)" },
-  { key: "jobs", title: "Job Match", to: "/app/jobs", status: "Not started" },
-  { key: "crs", title: "Readiness (CRS)", to: "/app/crs", status: "Done (Mock)" },
-];
-
 export default function DashboardPage() {
   const { user, profile } = useAuth();
   const [crs, setCrs] = useState(null);

@@ -18,18 +18,18 @@ export async function transcribeAudio(sessionId, questionId, blob, voskFallback 
   form.append("audio", blob, "answer.wav");
   const { data } = await apiClient.post("/api/interview/transcribe", form, {
     headers: { "Content-Type": "multipart/form-data" },
-    timeout: 65000,
+    timeout: 30000,
   });
   return data;
 }
 
 export async function submitInterviewAnswer(payload) {
-  const { data } = await apiClient.post("/api/interview/answer", payload, { timeout: 30000 });
+  const { data } = await apiClient.post("/api/interview/answer", payload, { timeout: 45000 });
   return data;
 }
 
 export async function finishInterview(sessionId) {
-  const { data } = await apiClient.post("/api/interview/finish", { session_id: sessionId });
+  const { data } = await apiClient.post("/api/interview/finish", { session_id: sessionId }, { timeout: 45000 });
   return data;
 }
 
