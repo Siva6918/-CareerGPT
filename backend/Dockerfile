@@ -26,7 +26,7 @@ RUN pip install --upgrade pip \
 
 RUN groupadd -r careergpt && useradd -r -g careergpt -m -d /home/careergpt careergpt \
     && mkdir -p /srv/careergpt/models /tmp/keras_home /tmp/hf_home \
-    && chown -R careergpt:careergpt /app /tmp/keras_home /tmp/hf_home
+    && chown -R careergpt:careergpt /app /srv/careergpt /tmp/keras_home /tmp/hf_home
 
 COPY --chown=careergpt:careergpt . /app
 RUN chmod +x /app/entrypoint.sh
