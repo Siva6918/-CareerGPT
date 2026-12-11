@@ -290,6 +290,59 @@ def test_emotion_parity_500_sample_and_benchmark():
     gc.collect()
 
 
+def test_warmup_wav_vosk_fallback_followup_and_live_captions(ctx, monkeypatch):
+    import wave
+
+    app, client, _ = ctx
+    h = _register_user(client, "step44b@example.edu", consent=True)
+
+    # Warmup requires auth & returns valid status
+    assert client.post("/api/interview/warmup").status_code == 401
+    with patch("modules.interview.routes.start_warmup", return_value={"status": "ready", "whisper": "ready", "vosk": "ready"}):
+        w_res = client.post("/api/interview/warmup", headers=h)
+        assert w_res.status_code == 200 and w_res.get_json()["status"] == "ready"
+
+    # Whisper failure -> falls back to Vosk text with stt_engine="vosk"
+    with patch("modules.interview.stt._run_whisper_sync", side_effect=RuntimeError("whisper down")):
+        fb = transcribe_audio_bytes(b"RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80\x3e\x00\x00\x00\x7d\x00\x00\x02\x00\x10\x00data\x00\x00\x00\x00", "ans.wav", vosk_fallback_text="python and react api")
+        assert fb["stt_engine"] == "vosk"
+        assert fb["transcript"] == "python and react api"
+
+    # Optional follow-up when completeness < 5 on technical question
+    monkeypatch.setenv("FOLLOW_UPS", "true")
+    with patch("modules.interview.questions.generate_json", return_value=(None, {"error": "NO_PROVIDER"})), \
+         patch("modules.interview.judge.generate_json", return_value=(
+             JudgeOutputSchema(correctness=6, completeness=3, relevance=7, clarity=6, covered_points=[], missing_points=["Chaining or open addressing"], feedback="Mention collision strategy."),
+             {"provider": "gemini", "model": "mock", "latency_ms": 10.0},
+         )), \
+         patch("modules.interview.service.generate_follow_up_question", side_effect=lambda **kw: {
+             "id": "q_fu1", "text": "How does chaining differ from open addressing?", "category": "dsa", "difficulty": 2, "expected_points": ["Linked buckets vs probing"], "follow_up_of": kw["parent_question_id"],
+         }):
+        s = client.post("/api/interview/start", headers=h, json={"mode": "text_only", "type": "technical", "num_questions": 3}).get_json()
+        ans = client.post(
+            "/api/interview/answer",
+            headers=h,
+            json={"session_id": s["session_id"], "question_id": s["question"]["id"], "transcript": "A hash table maps keys to array buckets using a hash function."},
+        ).get_json()
+        assert ans["next_question"]["follow_up_of"] == s["question"]["id"]
+
+    # Socket.IO live Vosk audio_start / audio_chunk / audio_end + cleanup on disconnect
+    from modules.interview.stt import get_vosk_model
+    from modules.interview.routes import _VOSK_SESSIONS
+
+    if get_vosk_model() is None:
+        pytest.skip("Vosk model not installed; skipping live Socket.IO PCM test")
+
+    token = h["Authorization"].split("Bearer ", 1)[1]
+    sio = socketio.test_client(app, namespace="/interview", auth={"token": token})
+    assert sio.is_connected(namespace="/interview")
+    sio.emit("audio_start", {"session_id": "s1", "question_id": "q1", "sample_rate": 16000}, namespace="/interview")
+    sio.emit("audio_chunk", {"pcm": bytes(6400)}, namespace="/interview")
+    sio.emit("audio_end", {}, namespace="/interview")
+    sio.disconnect(namespace="/interview")
+    assert len(_VOSK_SESSIONS) == 0
+
+
 def test_socketio_auth_and_no_frame_persistence(ctx):
     app, client, fake_db = ctx
     headers = _register_user(client, "sockuser@example.edu", consent=True)

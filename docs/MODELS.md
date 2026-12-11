@@ -14,6 +14,8 @@
 | `crs_baseline.joblib` | `ml-notebooks/04_crs_baseline.ipynb` | 2.2 KB | Academic-only baseline CRS pipeline |
 | `crs_baseline_features.json` | `ml-notebooks/04_crs_baseline.ipynb` | 0.2 KB | Feature list for baseline CRS |
 | `emotion_cnn.keras` / `.tflite` | `ml-notebooks/01_fer2013_emotion_cnn.ipynb` | 89.25 MB / 29.44 MB | `EfficientNetB2_112x112x3` (`tensorflow==2.21.0`). Default runtime backend: `.tflite` (`16.13 ms` median vs `.keras` `69.38 ms`). |
+| `whisper-base/` | `backend/scripts/download_models.py` | 141.03 MB | `faster-whisper` (`base`, `int8`, CPU) for final answer transcription. |
+| `vosk/` | `backend/scripts/download_models.py` | ~40 MB (optional) | Offline Vosk (`vosk-model-small-en-in-0.4`) for live Socket.IO captions & fallback. |
 
 ## Emotion Model Preprocessing (`backend/modules/interview/emotion.py`)
 - **Face Detection**: OpenCV Haar frontal-face cascade (`haarcascade_frontalface_default.xml`), largest face + 15% margin.

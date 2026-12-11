@@ -275,23 +275,28 @@ Protected (owner-only). Body `{ "weeks": 6?, "hours_per_week": 12? }`. Rebuilds 
 
 Questions are generated live at runtime by the LLM (Gemini primary, Groq fallback, or emergency hand-written bank). Video frames are processed in memory and never saved; audio is deleted immediately after Whisper transcription.
 
+### `POST /api/interview/warmup`
+Protected. Starts background warm-up of Whisper (`base`) and Vosk and returns `{ "status": "idle|loading|ready|error", "whisper": "...", "vosk": "ready|missing|...", "error": null }`.
+
 ### `POST /api/interview/start`
 Protected. Refuses with `403 CONSENT_REQUIRED` if `consent_camera_mic` is false for `video_audio`/`audio_only`, or `409 ACTIVE_SESSION_EXISTS` if an active session exists (< 60 min inactivity).
 - **Body**: `{ "target_role_soc": "string?", "track": "string?", "type": "technical|hr|mixed", "num_questions": 5, "difficulty_start": 1, "mode": "video_audio|audio_only|text_only", "focus_area": "string?" }`
 - **Response `200`**: `{ "session_id": "int_...", "question": { "id": "q_...", "text": "...", "category": "technical", "difficulty": 1 }, "total": 5, "consent_ok": true, "mode": "video_audio", "question_source": "llm|emergency" }`
 
 ### `POST /api/interview/transcribe`
-Protected (owner-only). Multipart `{ session_id, question_id, audio }` (webm/ogg/mp4/wav, max 10 MB / 120s). Returns `{ "transcript": "...", "duration_s": 14.2, "stt_confidence": 0.91 }` or `422 NO_SPEECH`.
+Protected (owner-only). Multipart `{ session_id, question_id, audio, vosk_fallback? }` (WAV preferred; webm/ogg/mp4/wav up to 10 MB / 120s). Returns `{ "transcript": "...", "duration_s": 14.2, "stt_confidence": 0.91, "stt_engine": "whisper|vosk", "notice"?: "..." }` or `422 NO_SPEECH`.
 
 ### Socket.IO Namespace `/interview`
 - Auth: JWT passed in `auth: { token }`. Unauthenticated connections are rejected.
 - Client emits `frame`: `{ "session_id": "string", "ts": 1.0, "jpeg": <binary|base64> }` (~1 fps; dropped immediately if server is busy).
 - Server emits `emotion`: `{ "ts": 1.0, "label": "neutral", "probs": { "angry": 0.01, ... }, "face": true }`.
+- Client emits `audio_start`: `{ "session_id": "string", "question_id": "string", "sample_rate": 16000 }`, `audio_chunk`: `{ "pcm": <Int16 binary> }`, `audio_end`: `{}`.
+- Server emits `caption`: `{ "text": "...", "is_final": false|true, "ts": 1700000000.0 }`.
 
 ### `POST /api/interview/answer`
 Protected.
-- **Body**: `{ "session_id": "string", "question_id": "string", "transcript": "string" }`
-- **Response `200`**: `{ "rubric": { "correctness": 8, "completeness": 7, "relevance": 9, "clarity": 8 }, "covered_points": [], "missing_points": [], "feedback": "...", "scoring_mode": "llm|fallback|rule", "next_question": { ... } | null }`
+- **Body**: `{ "session_id": "string", "question_id": "string", "transcript": "string", "skipped"?: false }`
+- **Response `200`**: `{ "rubric": { "correctness": 8, "completeness": 7, "relevance": 9, "clarity": 8 }, "covered_points": [], "missing_points": [], "feedback": "...", "scoring_mode": "llm|fallback|rule|skipped", "next_question": { ..., "follow_up_of"?: "q_..." } | null }`
 
 ### `POST /api/interview/finish`
 Protected.
