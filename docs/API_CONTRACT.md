@@ -364,24 +364,43 @@ Protected. Deletes all rows in `crs_training_rows` matching the user's pseudonym
 ## 8. Mentor Agent
 
 ### `POST /api/mentor/next`
+Protected (rate-limited: 30/min). Hybrid deterministic policy + guard-railed LLM wording (`mode: "llm"|"rule"`), cached 10 minutes per `latest_scores` hash.
 
-Protected.
-
-- **Body**: `{}` (optional context)
+- **Body**: `{ "force"?: false }`
 - **Response `200`**:
-
 ```json
 {
-  "mock": true,
-  "weakest_dimension": "skill_gap_ratio",
-  "reason": "Your skill gap ratio (32%) is holding back your CRS more than your interview composure (84) or ATS score (76).",
+  "action_id": "act_a1b2c3d4e5f6",
+  "weakest_dimension": "ats_score",
+  "reason": "Resume ATS has high impact with low effort (potential +6.4 pts).",
+  "reason_codes": ["LOW_ATS"],
   "action": {
-    "type": "update_roadmap",
-    "payload": { "focus": "System Design Basics", "weeks": 4 }
+    "type": "fix_resume",
+    "payload": { "ats_score": 45, "missing_skills": ["docker"], "top_tips": ["Add metrics"] },
+    "route": "/app/resume",
+    "label": "Improve Resume ATS"
   },
-  "message": "Let's knock out two core backend skills this week—start with your 4-week roadmap and re-run your ATS check after adding a Dockerized project!"
+  "message": "A quick resume tune-up is your fastest readiness win right now. Focus on docker.",
+  "tip": "Quantify project outcomes with numbers where possible.",
+  "expected_gain": 6.4,
+  "mode": "rule",
+  "last_outcome": null,
+  "context_chips": ["ATS 45", "CRS 64/100"],
+  "settings": { "use_llm": true, "snooze_hours": 24 }
 }
 ```
+
+### `POST /api/mentor/feedback`
+Protected. Body: `{ "action_id", "status": "dismissed"|"snoozed"|"done", "snooze_hours"?: 1..168 }`.
+
+### `GET /api/mentor/log?limit=20`
+Protected. Returns `{ "items": [...] }` of past mentor suggestions with status and measured `outcome` (`crs_delta`, `feature_delta`).
+
+### `GET /api/mentor/weekly-plan`
+Protected. Returns `{ "items": [...] }` (up to 3 ordered actions from the deterministic policy; no LLM).
+
+### `PUT /api/mentor/settings`
+Protected. Body: `{ "use_llm"?: bool, "snooze_hours"?: 1..168 }`. Returns updated `mentor_settings`.
 
 ---
 

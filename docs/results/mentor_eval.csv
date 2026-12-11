@@ -1,0 +1,13 @@
+state,policy_top,chosen_type,mode,valid_llm,agreed_with_policy_top,latency_ms,rationale
+1_new_user,complete_profile,complete_profile,rule,False,False,1539.9,Your profile and target role are needed before we can benchmark your readiness.
+2_no_resume,fix_resume,fix_resume,rule,False,False,156.1,No resume analysis found yet.
+3_resume_only,practice_interview,practice_interview,rule,False,False,159.2,No mock interview completed yet.
+4_no_skillgap,update_roadmap,update_roadmap,rule,False,False,159.8,A skill-gap check aligns your learning plan to your target role.
+5_stalled_roadmap,follow_roadmap,follow_roadmap,rule,False,False,179.3,Your roadmap has been paused for 8 days.
+6_weak_completeness,practice_interview,practice_interview,rule,False,False,172.4,Interview completeness is currently your weakest measured area (potential +8.0 pts).
+7_low_ats,fix_resume,fix_resume,rule,False,False,500.3,Resume ATS has high impact with low effort (potential +8.6 pts).
+8_low_composure,practice_interview,practice_interview,rule,False,False,2835.5,Interview composure is currently your weakest measured area (potential +9.0 pts).
+9_all_strong_no_jobs,explore_jobs,explore_jobs,rule,False,False,361.7,Your core readiness signals are strong enough to benchmark against live market postings.
+10_all_strong_with_jobs,maintain,maintain,rule,False,False,333.0,All core readiness areas are at 60%+ with strong overall CRS.
+11_dismissed_fix_resume,practice_interview,practice_interview,rule,False,False,319.0,Interview completeness is currently your weakest measured area (potential +5.0 pts).
+12_stale_ats,fix_resume,fix_resume,rule,False,False,270.0,Resume ATS has high impact with low effort (potential +4.9 pts).
