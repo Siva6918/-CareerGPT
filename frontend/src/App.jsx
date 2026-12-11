@@ -8,6 +8,7 @@ import { AuthProvider } from "./context/AuthContext";
 import CrsPage from "./pages/CrsPage";
 import DashboardPage from "./pages/DashboardPage";
 import InterviewPage from "./pages/InterviewPage";
+import InterviewReportPage from "./pages/InterviewReportPage";
 import JobsPage from "./pages/JobsPage";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
@@ -51,6 +52,7 @@ export default function App() {
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="resume" element={<ResumePage />} />
               <Route path="interview" element={<InterviewPage />} />
+              <Route path="interview/report/:id" element={<InterviewReportPage />} />
               <Route path="skillgap" element={<SkillGapPage />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="crs" element={<CrsPage />} />

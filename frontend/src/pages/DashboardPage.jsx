@@ -63,7 +63,18 @@ export default function DashboardPage() {
         ? `${latestResume.ats_score}/100 · ${latestResume.created_at?.slice(0, 10)}`
         : "Not started",
     },
-    { key: "interview", title: "Mock Interview", to: "/app/interview", status: "Not started" },
+    {
+      key: "interview",
+      title: "Mock Interview",
+      to: "/app/interview",
+      status: user?.latest_scores?.interview?.answer_quality != null
+        ? `${user.latest_scores.interview.answer_quality}/100 · ${
+            user.latest_scores.interview.composure != null
+              ? `composure ${user.latest_scores.interview.composure}`
+              : "text/audio"
+          } · ${user.latest_scores.interview.at?.slice(0, 10)}`
+        : "Not started",
+    },
     {
       key: "skillgap",
       title: "Skill Gap",
