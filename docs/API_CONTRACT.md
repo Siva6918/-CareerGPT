@@ -308,40 +308,56 @@ Protected (owner-only). Lists up to 20 latest sessions, fetches full report, or 
 
 ---
 
-## 7. Module 5 — Career Readiness Score (CRS)
+## 7. Module 5 — Candidate Readiness Score (CRS)
 
 ### `GET /api/crs`
-
-Protected.
+Protected. Returns provisional readiness score (equal weights 0.2 across `ats_score`, `answer_quality`, `composure`, `skill_readiness`, `academics` when `>= 2` core features are available; `crs: null` otherwise), or trained multimodal Logistic Regression prediction when `resources/models/crs_multimodal.joblib` exists and all required schema features are available.
 
 - **Response `200`**:
-
 ```json
 {
-  "mock": true,
-  "crs": 78,
-  "label": "Placement Ready (Good)",
+  "crs": 74,
+  "band": "Getting ready",
+  "label": "Getting ready",
+  "mode": "provisional",
+  "confidence": "high",
   "features": {
-    "ats": 76,
-    "answer_quality": 80,
-    "composure": 84,
-    "skill_gap_ratio": 0.32,
-    "cgpa": 8.4
+    "ats_score": { "value": 0.78, "raw_value": 78.0, "available": true, "source": "Module 1 (Resume ATS)", "updated_at": "2026-12-11T05:00:00+00:00", "stale": false },
+    "answer_quality": { "value": 0.76, "raw_value": 76.0, "available": true, "source": "Module 2 (Mock Interview)", "updated_at": "2026-12-11T05:10:00+00:00", "stale": false },
+    "composure": { "value": 0.82, "raw_value": 82.0, "available": true, "source": "Module 2 (Emotion CNN)", "updated_at": "2026-12-11T05:10:00+00:00", "stale": false },
+    "skill_readiness": { "value": 0.75, "raw_value": 75.0, "available": true, "source": "Module 3 (Skill Gap)", "updated_at": "2026-12-11T05:15:00+00:00", "stale": false },
+    "academics": { "value": 0.87, "raw_value": { "cgpa": 8.2, "backlogs": 0, "internships": 1 }, "available": true, "source": "Profile (CGPA, backlogs, internships)", "updated_at": "2026-12-11T04:00:00+00:00", "stale": false },
+    "coding_solved": { "value": null, "raw_value": null, "available": false, "source": "Profile (Coding Integrations)", "updated_at": null, "stale": false }
   },
   "contributions": [
-    { "feature": "answer_quality", "delta_pct": 12.5 },
-    { "feature": "ats", "delta_pct": 9.0 },
-    { "feature": "composure", "delta_pct": 7.5 },
-    { "feature": "cgpa", "delta_pct": 6.0 },
-    { "feature": "skill_gap_ratio", "delta_pct": -5.0 }
+    { "feature": "academics", "label": "Academics & Experience", "value": 87.0, "weight_pct": 20.0, "points": 17.4, "delta_pct": 17.4 }
   ],
+  "next_actions": [
+    { "feature": "skill_readiness", "type": "improve", "potential_gain": 1.0, "action": { "label": "Close Skill Gap", "route": "/app/skillgap" } }
+  ],
+  "missing_inputs": [],
+  "explanation_text": "Your readiness is 74. Your Academics & Experience is your strongest area; your Skill Readiness is pulling the readiness score down most.",
   "history": [
-    { "date": "2026-12-01", "crs": 66 },
-    { "date": "2026-12-05", "crs": 72 },
-    { "date": "2026-12-10", "crs": 78 }
-  ]
+    { "date": "2026-12-11", "created_at": "2026-12-11T05:15:00+00:00", "crs": 74, "mode": "provisional", "confidence": "high" }
+  ],
+  "pilot_consent": false
 }
 ```
+
+### `POST /api/crs/recompute`
+Protected (rate-limited: 20/min). Recomputes CRS, updates `users.latest_scores.crs`, stores at most one `crs_history` snapshot per hour, and if `pilot_consent` is enabled with `>= 4` core features, stores at most one anonymized row per day in `crs_training_rows`.
+
+### `GET /api/crs/history?limit=20`
+Protected. Returns `{ "history": [...] }`.
+
+### `GET /api/crs/methodology`
+Protected. Returns provisional formula details, trained pipeline description, baseline benchmark rows read from `docs/results/crs_baseline_results.csv`, and documented limitations.
+
+### `PUT /api/crs/pilot-consent`
+Protected. Body: `{ "contribute": true|false }`. Updates `profiles.pilot_consent`.
+
+### `DELETE /api/crs/pilot-data`
+Protected. Deletes all rows in `crs_training_rows` matching the user's pseudonymous HMAC ID. Returns `{ "deleted": <count> }`.
 
 ---
 

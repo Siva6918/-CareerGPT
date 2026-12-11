@@ -198,12 +198,12 @@ def test_module_mock_endpoints(client):
     assert roles_res.status_code == 200
     assert len(roles_res.get_json()) >= 1
 
-    # Modules 1 (Resume ATS), 2 (Mock Interview), 3 (Skill Gap), and 4 (Job Recommender)
-    # are now real and tested in their dedicated suites. Remaining mock endpoints (Module 5 CRS, Mentor) are checked below.
+    # Modules 1 (Resume ATS), 2 (Mock Interview), 3 (Skill Gap), 4 (Job Recommender),
+    # and 5 (CRS) are now real and tested in their dedicated suites. Remaining mock endpoint (Mentor) is checked below.
 
     crs_res = client.get("/api/crs", headers=headers)
     assert crs_res.status_code == 200
-    assert crs_res.get_json()["mock"] is True
+    assert "mode" in crs_res.get_json()
 
     mentor_res = client.post("/api/mentor/next", headers=headers, json={})
     assert mentor_res.status_code == 200
