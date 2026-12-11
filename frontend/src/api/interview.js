@@ -1,23 +1,30 @@
 import apiClient from "./client";
 
-export async function startInterview(payload) {
-  const { data } = await apiClient.post("/api/interview/start", payload);
+export async function warmupInterview() {
+  const { data } = await apiClient.post("/api/interview/warmup", {}, { timeout: 10000 });
   return data;
 }
 
-export async function transcribeAudio(sessionId, questionId, blob) {
+export async function startInterview(payload) {
+  const { data } = await apiClient.post("/api/interview/start", payload, { timeout: 25000 });
+  return data;
+}
+
+export async function transcribeAudio(sessionId, questionId, blob, voskFallback = "") {
   const form = new FormData();
   form.append("session_id", sessionId);
   form.append("question_id", questionId);
-  form.append("audio", blob, "answer.webm");
+  if (voskFallback) form.append("vosk_fallback", voskFallback);
+  form.append("audio", blob, "answer.wav");
   const { data } = await apiClient.post("/api/interview/transcribe", form, {
     headers: { "Content-Type": "multipart/form-data" },
+    timeout: 65000,
   });
   return data;
 }
 
 export async function submitInterviewAnswer(payload) {
-  const { data } = await apiClient.post("/api/interview/answer", payload);
+  const { data } = await apiClient.post("/api/interview/answer", payload, { timeout: 30000 });
   return data;
 }
 

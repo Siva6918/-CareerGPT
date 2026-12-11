@@ -5,6 +5,7 @@ import PondRipple from "./components/PondRipple";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { UI_CONFIG } from "./config/ui";
 import { AuthProvider } from "./context/AuthContext";
+import { InterviewMediaProvider } from "./context/InterviewMediaContext";
 import CrsPage from "./pages/CrsPage";
 import DashboardPage from "./pages/DashboardPage";
 import InterviewPage from "./pages/InterviewPage";
@@ -51,8 +52,22 @@ export default function App() {
               <Route index element={<Navigate to="/app/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="resume" element={<ResumePage />} />
-              <Route path="interview" element={<InterviewPage />} />
-              <Route path="interview/report/:id" element={<InterviewReportPage />} />
+              <Route
+                path="interview"
+                element={
+                  <InterviewMediaProvider>
+                    <InterviewPage />
+                  </InterviewMediaProvider>
+                }
+              />
+              <Route
+                path="interview/report/:id"
+                element={
+                  <InterviewMediaProvider>
+                    <InterviewReportPage />
+                  </InterviewMediaProvider>
+                }
+              />
               <Route path="skillgap" element={<SkillGapPage />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="crs" element={<CrsPage />} />
