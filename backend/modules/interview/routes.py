@@ -26,7 +26,12 @@ from modules.interview.service import (
     start_interview,
     submit_answer,
 )
-from modules.interview.stt import STTError, transcribe_audio_bytes
+from modules.interview.stt import (
+    LiveVoskSession,
+    STTError,
+    start_warmup,
+    transcribe_audio_bytes,
+)
 
 interview_bp = Blueprint("interview", __name__)
 
@@ -35,6 +40,9 @@ _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 _SID_USERS: dict[str, str] = {}
 _SID_BUSY: set[str] = set()
 _BUSY_LOCK = threading.Lock()
+_VOSK_SESSIONS: dict[str, LiveVoskSession] = {}
+_AUDIO_BUSY: set[str] = set()
+_AUDIO_LOCK = threading.Lock()
 
 
 def _check_rate_limit(user_id: str, limit: int = 30) -> bool:
@@ -62,11 +70,18 @@ class StartInterviewSchema(BaseModel):
 class AnswerSchema(BaseModel):
     session_id: str = Field(min_length=1, max_length=120)
     question_id: str = Field(min_length=1, max_length=120)
-    transcript: str = Field(max_length=12000)
+    transcript: str = Field(default="", max_length=12000)
+    skipped: bool = False
 
 
 class FinishSchema(BaseModel):
     session_id: str = Field(min_length=1, max_length=120)
+
+
+@interview_bp.post("/warmup")
+@jwt_required()
+def post_warmup():
+    return jsonify(start_warmup()), 200
 
 
 @interview_bp.post("/start")
@@ -113,8 +128,9 @@ def post_transcribe():
     if file is None:
         return api_error("VALIDATION_ERROR", "audio file is required.", status=400)
     raw = file.read()
+    vosk_fallback = request.form.get("vosk_fallback", "").strip() or None
     try:
-        return jsonify(transcribe_audio_bytes(raw, file.filename or "answer.webm")), 200
+        return jsonify(transcribe_audio_bytes(raw, file.filename or "answer.wav", vosk_fallback_text=vosk_fallback)), 200
     except STTError as exc:
         return api_error(exc.code, exc.message, status=exc.status)
 
@@ -133,6 +149,7 @@ def post_answer():
             session_id=payload.session_id,
             question_id=payload.question_id,
             transcript=payload.transcript,
+            skipped=payload.skipped,
             models_dir=current_app.config.get("MODELS_DIR"),
         )
         return jsonify(res), 200
@@ -206,6 +223,64 @@ def register_interview_socketio(socketio) -> None:
         _SID_USERS.pop(request.sid, None)
         with _BUSY_LOCK:
             _SID_BUSY.discard(request.sid)
+        with _AUDIO_LOCK:
+            _VOSK_SESSIONS.pop(request.sid, None)
+            _AUDIO_BUSY.discard(request.sid)
+
+    @socketio.on("audio_start", namespace="/interview")
+    def on_audio_start(data=None):
+        sid = request.sid
+        if sid not in _SID_USERS:
+            return
+        sr = int((data or {}).get("sample_rate") or 16000)
+        with _AUDIO_LOCK:
+            _VOSK_SESSIONS.pop(sid, None)
+            try:
+                _VOSK_SESSIONS[sid] = LiveVoskSession(sample_rate=sr)
+            except Exception:
+                pass
+
+    @socketio.on("audio_chunk", namespace="/interview")
+    def on_audio_chunk(data):
+        sid = request.sid
+        if sid not in _SID_USERS:
+            return
+        with _AUDIO_LOCK:
+            if sid in _AUDIO_BUSY:
+                return  # drop chunk if server falls behind
+            sess = _VOSK_SESSIONS.get(sid)
+            if sess is None:
+                return
+            if time.monotonic() - sess.created_at > 130.0:
+                _VOSK_SESSIONS.pop(sid, None)
+                return
+            _AUDIO_BUSY.add(sid)
+
+        try:
+            pcm = data.get("pcm") if isinstance(data, dict) else data
+            if isinstance(pcm, (bytes, bytearray)):
+                res = sess.accept_chunk(bytes(pcm))
+                if res["text"]:
+                    emit("caption", {"text": res["text"], "is_final": res["is_final"], "ts": time.time()})
+        except Exception:
+            pass
+        finally:
+            with _AUDIO_LOCK:
+                _AUDIO_BUSY.discard(sid)
+
+    @socketio.on("audio_end", namespace="/interview")
+    def on_audio_end(_data=None):
+        sid = request.sid
+        with _AUDIO_LOCK:
+            sess = _VOSK_SESSIONS.pop(sid, None)
+            _AUDIO_BUSY.discard(sid)
+        if sess is not None:
+            try:
+                final_txt = sess.finalize()
+                if final_txt:
+                    emit("caption", {"text": final_txt, "is_final": True, "ts": time.time()})
+            except Exception:
+                pass
 
     @socketio.on("frame", namespace="/interview")
     def on_frame(data):

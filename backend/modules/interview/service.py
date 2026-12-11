@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from modules.interview.composure import session_composure
 from modules.interview.judge import score_answer
-from modules.interview.questions import generate_interview_question
+from modules.interview.questions import generate_follow_up_question, generate_interview_question
 from modules.resume.tracks import get_track_requirements
 from modules.skills.mapper import get_display_name
 
@@ -93,6 +94,7 @@ def _public_question(q: dict[str, Any]) -> dict[str, Any]:
         "text": q["text"],
         "category": q["category"],
         "difficulty": q["difficulty"],
+        "follow_up_of": q.get("follow_up_of"),
     }
 
 
@@ -185,6 +187,7 @@ def submit_answer(
     session_id: str,
     question_id: str,
     transcript: str,
+    skipped: bool = False,
     models_dir: str | None = None,
 ) -> dict[str, Any]:
     if db is None:
@@ -209,20 +212,35 @@ def submit_answer(
     if any(a["question_id"] == question_id for a in answers):
         raise InterviewError("ALREADY_ANSWERED", "This question has already been answered.", 400)
 
-    judged = score_answer(
-        question=target_q["text"],
-        expected_points=target_q.get("expected_points", []),
-        transcript=transcript,
-        user_id=user_id,
-        models_dir=models_dir,
-    )
+    if skipped:
+        judged = {
+            "rubric": {"correctness": 0, "completeness": 0, "relevance": 0, "clarity": 0},
+            "covered_points": [],
+            "missing_points": list(target_q.get("expected_points", [])),
+            "feedback": "Question skipped.",
+            "scoring_mode": "skipped",
+            "provider": "rule",
+            "model": "skipped",
+            "prompt_version": "judge_v1",
+            "latency_ms": 0.0,
+        }
+    else:
+        judged = score_answer(
+            question=target_q["text"],
+            expected_points=target_q.get("expected_points", []),
+            transcript=transcript,
+            user_id=user_id,
+            models_dir=models_dir,
+        )
 
     answers.append({
         "question_id": question_id,
         "question": target_q["text"],
         "category": target_q["category"],
         "difficulty": target_q["difficulty"],
-        "transcript": transcript.strip(),
+        "follow_up_of": target_q.get("follow_up_of"),
+        "skipped": bool(skipped),
+        "transcript": "" if skipped else transcript.strip(),
         "rubric": judged["rubric"],
         "covered_points": judged["covered_points"],
         "missing_points": judged["missing_points"],
@@ -247,7 +265,33 @@ def submit_answer(
 
     next_q_pub = None
     q_src = sess.get("question_source", "llm")
-    if len(answers) < int(sess.get("num_questions", 5)):
+
+    # Optional follow-up (technical questions only, completeness < 5, no existing follow-up)
+    follow_ups_on = os.getenv("FOLLOW_UPS", "true").strip().lower() == "true"
+    already_followed = any(q.get("follow_up_of") == question_id for q in questions)
+    if (
+        follow_ups_on
+        and not skipped
+        and target_q.get("category") != "hr"
+        and not target_q.get("follow_up_of")
+        and not already_followed
+        and judged["rubric"]["completeness"] < 5
+        and judged["missing_points"]
+    ):
+        fu = generate_follow_up_question(
+            role_title=sess.get("role_title", "Software Developer"),
+            parent_question_id=question_id,
+            parent_question_text=target_q["text"],
+            missing_points=judged["missing_points"],
+            transcript=transcript,
+            user_id=user_id,
+        )
+        if fu is not None:
+            questions.append(fu)
+            next_q_pub = _public_question(fu)
+
+    base_answered_count = sum(1 for a in answers if not a.get("follow_up_of"))
+    if next_q_pub is None and base_answered_count < int(sess.get("num_questions", 5)):
         asked_texts = [q["text"] for q in questions]
         nq, nq_src, _ = generate_interview_question(
             role_title=sess.get("role_title", "Software Developer"),

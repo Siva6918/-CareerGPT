@@ -157,3 +157,38 @@ def generate_interview_question(
         "emergency",
         meta,
     )
+
+
+def generate_follow_up_question(
+    role_title: str,
+    parent_question_id: str,
+    parent_question_text: str,
+    missing_points: list[str],
+    transcript: str,
+    user_id: str = "global",
+) -> dict[str, Any] | None:
+    """Generate ONE short technical follow-up aimed at a missing point (LLM only)."""
+    target_pt = missing_points[0] if missing_points else "a key missing detail"
+    system = (
+        "You are a supportive technical interviewer. Ask ONE brief follow-up question "
+        "(under 25 words) probing the missing point below, answerable in 30-60 seconds."
+    )
+    prompt = (
+        f"Role: {role_title}\n"
+        f"Original question: {parent_question_text}\n"
+        f"Missing point to probe: {target_pt}\n"
+        f"<STUDENT_TRANSCRIPT>\n{transcript[:800]}\n</STUDENT_TRANSCRIPT>\n"
+        "Return JSON matching the question schema."
+    )
+    parsed, _ = generate_json(prompt, GeneratedQuestionSchema, temperature=0.5, system=system, user_id=user_id)
+    if parsed is None:
+        return None
+    return {
+        "id": f"q_{uuid.uuid4().hex[:10]}",
+        "text": parsed.question.strip(),
+        "category": parsed.category.strip().lower(),
+        "difficulty": int(parsed.difficulty),
+        "expected_points": [p.strip() for p in parsed.expected_points if p.strip()],
+        "follow_up_hint": parsed.follow_up_hint.strip(),
+        "follow_up_of": parent_question_id,
+    }
