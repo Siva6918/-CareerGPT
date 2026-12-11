@@ -83,3 +83,43 @@ winget install --id Cloudflare.cloudflared   # once
 powershell -ExecutionPolicy Bypass -File deploy\run_local_demo.ps1
 ```
 This starts the local backend + single-origin Vite proxy and opens an HTTPS `trycloudflare.com` tunnel (required for browser `getUserMedia` camera/mic access).
+
+---
+
+## Target C: Railway (Backend) + Vercel (Frontend)
+
+### 1. Package Models for Railway
+1. On your laptop, create `deploy/dist/careergpt-models.tar.gz`:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File deploy\package_models.ps1
+   ```
+2. Upload `careergpt-models.tar.gz` to a direct-download location (for example a private GitHub Release asset or Google Drive/R2 direct link) and copy its URL (`MODELS_ARCHIVE_URL`).
+
+### 2. Deploy Backend on Railway
+1. Create a new Railway project from your GitHub repo (`Siva6918/-CareerGPT`), branch `main`.
+2. In **Service → Settings → General**, set **Root Directory** to `backend` (Railway automatically uses `backend/railway.toml` and `backend/Dockerfile`).
+3. In **Service → Volumes**, attach a Volume mounted at `/srv/careergpt/models` (at least 2 GB).
+4. In **Service → Variables**, add:
+   - `APP_ENV=production`
+   - `FRONTEND_ORIGIN=https://<your-vercel-app>.vercel.app` (update after Vercel deploy)
+   - `MONGODB_URI`, `MONGODB_DB=careergpt`
+   - `JWT_SECRET_KEY`, `PILOT_HMAC_SECRET`
+   - `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`
+   - `GROQ_API_KEY`, `GROQ_MODEL=llama-3.3-70b-versatile`
+   - `MODELS_DIR=/srv/careergpt/models`
+   - `MODELS_ARCHIVE_URL=<direct-download-url-to-careergpt-models.tar.gz>`
+   - `WHISPER_MODEL=base.en`, `WHISPER_MODEL_DIR=/srv/careergpt/models/whisper-base.en`, `VOSK_MODEL_DIR=/srv/careergpt/models/vosk-model-small-en-in-0.4`, `EMOTION_BACKEND=tflite`
+5. Generate a public domain in **Service → Settings → Networking** (e.g. `https://careergpt-api.up.railway.app`).
+6. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` (Railway egress IPs are dynamic).
+
+### 3. Deploy Frontend on Vercel
+1. Import `Siva6918/-CareerGPT` into Vercel (`main` branch).
+2. Set **Root Directory** to `frontend` (Framework: **Vite**, Build Command: `npm run build`, Output Directory: `dist`). `frontend/vercel.json` handles SPA rewrites and camera/mic `Permissions-Policy`.
+3. Add Environment Variable:
+   - `VITE_API_URL=https://<your-railway-domain>.up.railway.app`
+4. Deploy, copy your `https://<your-vercel-app>.vercel.app` URL, and set it as `FRONTEND_ORIGIN` on Railway (redeploy Railway if needed).
+
+### 4. Verify
+```powershell
+python deploy\smoke_prod.py --base-url https://<your-railway-domain>.up.railway.app --skip-port-check
+```
