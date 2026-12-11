@@ -39,7 +39,8 @@ def init_db(app: Flask) -> None:
         tlsCAFile=certifi.where(),
         serverSelectionTimeoutMS=5000,
     )
-    db = _mongo_client.get_default_database()
+    db_override = (app.config.get("MONGODB_DB") or "").strip()
+    db = _mongo_client[db_override] if db_override else _mongo_client.get_default_database()
     if db is None:
         db = _mongo_client["careergpt"]
     _db = db

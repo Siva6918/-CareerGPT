@@ -86,6 +86,16 @@ def update_profile():
     return jsonify(res), 200
 
 
+@profile_bp.delete("/me")
+@jwt_required()
+def delete_me():
+    from modules.auth.service import delete_my_account
+
+    user_id = get_jwt_identity()
+    deleted = delete_my_account(user_id)
+    return jsonify({"deleted": True, "counts": deleted}), 200
+
+
 @profile_bp.get("/profile/full")
 @jwt_required()
 def get_portfolio():

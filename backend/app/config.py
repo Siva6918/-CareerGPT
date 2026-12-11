@@ -22,6 +22,7 @@ class Config:
         self.PORT = int(os.getenv("PORT", "5000"))
         self.CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:5173")
         self.MONGODB_URI = os.getenv("MONGODB_URI", "").strip()
+        self.MONGODB_DB = os.getenv("MONGODB_DB", "").strip()
         self.JWT_SECRET_KEY = os.getenv("JWT_SECRET", "dev-insecure-change-me")
         self.JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=1)
         max_mb = int(os.getenv("MAX_UPLOAD_MB", "5"))

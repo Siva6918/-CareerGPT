@@ -81,3 +81,61 @@ def get_me(user_id: str) -> dict[str, Any] | None:
         "profile": profile_doc,
         "onboarding_done": onboarding_done,
     }
+
+
+def _delete_many(col: Any, query: dict[str, Any]) -> int:
+    if hasattr(col, "delete_many"):
+        res = col.delete_many(query)
+        return int(getattr(res, "deleted_count", 0))
+    cnt = 0
+    while col.find_one(query):
+        col.delete_one(query)
+        cnt += 1
+    return cnt
+
+
+def delete_my_account(user_id: str) -> dict[str, int]:
+    """Delete the user and all associated data across every collection and GridFS."""
+    db = get_db()
+    if db is None:
+        raise RuntimeError("Database unavailable")
+
+    deleted: dict[str, int] = {}
+
+    # GridFS resume_files cleanup
+    try:
+        import gridfs
+
+        if hasattr(db, "command"):
+            fs = gridfs.GridFSBucket(db, bucket_name="resume_files")
+            for fdoc in list(db["resume_files.files"].find({"metadata.owner_id": user_id}, {"_id": 1})):
+                fs.delete(fdoc["_id"])
+    except Exception:
+        pass
+    deleted["resume_files"] = _delete_many(db["resume_files.files"], {"metadata.owner_id": user_id})
+
+    for col_name, key in (
+        ("resumes", "owner_id"),
+        ("resume_analyses", "owner_id"),
+        ("interview_sessions", "owner_id"),
+        ("interview_reports", "owner_id"),
+        ("skillgap_analyses", "user_id"),
+        ("roadmaps", "owner_id"),
+        ("saved_jobs", "user_id"),
+        ("crs_history", "user_id"),
+        ("mentor_log", "user_id"),
+        ("coding_stats", "user_id"),
+        ("portfolios", "user_id"),
+        ("profiles", "user_id"),
+    ):
+        deleted[col_name] = _delete_many(db[col_name], {key: user_id})
+
+    try:
+        from modules.crs.service import compute_pseudo_id
+
+        deleted["crs_training_rows"] = _delete_many(db["crs_training_rows"], {"pseudo_id": compute_pseudo_id(user_id)})
+    except Exception:
+        deleted["crs_training_rows"] = 0
+
+    deleted["users"] = _delete_many(db["users"], {"id": user_id})
+    return deleted

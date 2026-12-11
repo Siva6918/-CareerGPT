@@ -55,13 +55,18 @@ class EmotionPredictor:
         chosen = (backend or os.getenv("EMOTION_BACKEND", "tflite")).strip().lower()
         self.backend = chosen
         self._keras_fn = None
+        self._infer_lock = threading.Lock()
         self._tflite_interp = None
         self._tflite_in = None
         self._tflite_out = None
 
         if chosen == "tflite":
             tfl_path = mdir / "emotion_cnn.tflite"
-            self._tflite_interp = tf.lite.Interpreter(model_path=str(tfl_path))
+            self._tflite_interp = tf.lite.Interpreter(
+                model_path=str(tfl_path),
+                num_threads=1,
+                experimental_op_resolver_type=tf.lite.experimental.OpResolverType.BUILTIN_WITHOUT_DEFAULT_DELEGATES,
+            )
             self._tflite_interp.allocate_tensors()
             self._tflite_in = self._tflite_interp.get_input_details()[0]["index"]
             self._tflite_out = self._tflite_interp.get_output_details()[0]["index"]
@@ -79,9 +84,10 @@ class EmotionPredictor:
 
     def predict_tensor(self, tensor: np.ndarray) -> np.ndarray:
         if self.backend == "tflite" and self._tflite_interp is not None:
-            self._tflite_interp.set_tensor(self._tflite_in, tensor.astype(np.float32))
-            self._tflite_interp.invoke()
-            return self._tflite_interp.get_tensor(self._tflite_out)[0]
+            with self._infer_lock:
+                self._tflite_interp.set_tensor(self._tflite_in, tensor.astype(np.float32))
+                self._tflite_interp.invoke()
+                return self._tflite_interp.get_tensor(self._tflite_out)[0].copy()
         import tensorflow as tf
 
         out = self._keras_fn(tf.convert_to_tensor(tensor, dtype=tf.float32))

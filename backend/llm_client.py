@@ -156,6 +156,19 @@ def generate_json(
     """
     t0 = time.perf_counter()
 
+    if os.getenv("CAREERGPT_NO_LLM", "").strip() == "1":
+        return None, {
+            "provider": None,
+            "provider_used": None,
+            "model": None,
+            "model_used": None,
+            "latency_ms": 0.0,
+            "attempts": 0,
+            "fallback_used": True,
+            "fallback_reason": "NO_LLM_MODE",
+            "error": "NO_LLM_MODE",
+        }
+
     c_key = _cache_key(prompt, schema_model, system, temperature) if temperature == 0.0 else None
     if c_key is not None:
         now_m = time.monotonic()

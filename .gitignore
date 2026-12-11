@@ -19,3 +19,7 @@ env/
 *.pyc
 pilot_export.csv
 crs_pilot_training.csv
+e2e/node_modules/
+e2e/test-results/
+e2e/fixtures/
+docs/screenshots/e2e/backend_e2e.log

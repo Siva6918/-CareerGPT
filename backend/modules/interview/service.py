@@ -212,6 +212,27 @@ def submit_answer(
     if any(a["question_id"] == question_id for a in answers):
         raise InterviewError("ALREADY_ANSWERED", "This question has already been answered.", 400)
 
+    prefetch_future = None
+    will_need_base_next = (
+        sum(1 for a in answers if not a.get("follow_up_of")) + (0 if target_q.get("follow_up_of") else 1)
+    ) < int(sess.get("num_questions", 5))
+    if not skipped and will_need_base_next:
+        from concurrent.futures import ThreadPoolExecutor
+
+        _pool = ThreadPoolExecutor(max_workers=1)
+        prefetch_future = _pool.submit(
+            generate_interview_question,
+            role_title=sess.get("role_title", "Software Developer"),
+            student_skills=sess.get("student_skills", []),
+            missing_skills=sess.get("missing_skills", []),
+            interview_type=sess.get("interview_type", "mixed"),
+            difficulty=int(sess.get("current_difficulty", 1)),
+            asked_questions=[q["text"] for q in questions],
+            focus_area=sess.get("focus_area"),
+            user_id=user_id,
+        )
+        _pool.shutdown(wait=False)
+
     if skipped:
         judged = {
             "rubric": {"correctness": 0, "completeness": 0, "relevance": 0, "clarity": 0},
@@ -292,17 +313,20 @@ def submit_answer(
 
     base_answered_count = sum(1 for a in answers if not a.get("follow_up_of"))
     if next_q_pub is None and base_answered_count < int(sess.get("num_questions", 5)):
-        asked_texts = [q["text"] for q in questions]
-        nq, nq_src, _ = generate_interview_question(
-            role_title=sess.get("role_title", "Software Developer"),
-            student_skills=sess.get("student_skills", []),
-            missing_skills=sess.get("missing_skills", []),
-            interview_type=sess.get("interview_type", "mixed"),
-            difficulty=next_diff,
-            asked_questions=asked_texts,
-            focus_area=sess.get("focus_area"),
-            user_id=user_id,
-        )
+        if prefetch_future is not None:
+            nq, nq_src, _ = prefetch_future.result()
+        else:
+            asked_texts = [q["text"] for q in questions]
+            nq, nq_src, _ = generate_interview_question(
+                role_title=sess.get("role_title", "Software Developer"),
+                student_skills=sess.get("student_skills", []),
+                missing_skills=sess.get("missing_skills", []),
+                interview_type=sess.get("interview_type", "mixed"),
+                difficulty=next_diff,
+                asked_questions=asked_texts,
+                focus_area=sess.get("focus_area"),
+                user_id=user_id,
+            )
         questions.append(nq)
         next_q_pub = _public_question(nq)
         if nq_src == "emergency":

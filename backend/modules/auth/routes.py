@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import time
+from collections import defaultdict, deque
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from pydantic import BaseModel, Field
@@ -10,6 +13,19 @@ from app.errors import api_error
 from modules.auth.service import get_me, login_user, register_user
 
 auth_bp = Blueprint("auth", __name__)
+
+_AUTH_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _check_auth_rate(key: str, limit: int = 30) -> bool:
+    now = time.monotonic()
+    q = _AUTH_RATE_BUCKETS[key]
+    while q and now - q[0] > 60.0:
+        q.popleft()
+    if len(q) >= limit:
+        return False
+    q.append(now)
+    return True
 
 
 class RegisterSchema(BaseModel):
@@ -26,6 +42,8 @@ class LoginSchema(BaseModel):
 
 @auth_bp.post("/register")
 def register():
+    if not _check_auth_rate(f"reg:{request.remote_addr or 'local'}"):
+        return api_error("RATE_LIMITED", "Too many registration attempts. Wait a minute.", status=429)
     payload = RegisterSchema.model_validate(request.get_json(silent=True) or {})
     try:
         result = register_user(
@@ -48,6 +66,8 @@ def register():
 
 @auth_bp.post("/login")
 def login():
+    if not _check_auth_rate(f"login:{request.remote_addr or 'local'}"):
+        return api_error("RATE_LIMITED", "Too many login attempts. Wait a minute.", status=429)
     payload = LoginSchema.model_validate(request.get_json(silent=True) or {})
     result = login_user(email=payload.email, password=payload.password)
     if not result:

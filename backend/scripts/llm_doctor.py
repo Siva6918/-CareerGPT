@@ -42,7 +42,7 @@ def _classify_error(exc_or_status: Exception | int | str) -> str:
 
 def check_gemini() -> None:
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    model = os.getenv("GEMINI_MODEL", "").strip() or "gemini-2.5-flash"
+    model = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
     print(f"\n=== GEMINI ({_mask(key)}, configured_model={model}) ===")
     if not key:
         print("  GEMINI_API_KEY is not set.")

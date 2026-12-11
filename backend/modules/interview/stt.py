@@ -13,10 +13,11 @@ from pathlib import Path
 from typing import Any
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # 10 MB
-WHISPER_TIMEOUT_SEC = 60.0
+WHISPER_TIMEOUT_SEC = 20.0
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 _WHISPER_LOCK = threading.Lock()
+_WHISPER_INFER_LOCK = threading.Lock()
 _VOSK_LOCK = threading.Lock()
 _WARMUP_LOCK = threading.Lock()
 
@@ -87,7 +88,7 @@ def get_whisper_model():
 
                 model_ref = resolve_whisper_model_ref()
                 compute_type = os.getenv("WHISPER_COMPUTE", "int8").strip() or "int8"
-                phys_cores = max(2, (os.cpu_count() or 4) // 2)
+                phys_cores = min(4, max(2, (os.cpu_count() or 4) // 2))
                 try:
                     _WHISPER_MODEL = WhisperModel(
                         model_ref,
@@ -178,6 +179,13 @@ def start_warmup() -> dict[str, Any]:
         except Exception as exc:
             _WARMUP_STATE["vosk"] = "error"
             err_msgs.append(f"Vosk: {exc}")
+
+        try:
+            from modules.interview.emotion import get_emotion_predictor
+
+            get_emotion_predictor()
+        except Exception:
+            pass
 
         if _WARMUP_STATE["whisper"] == "ready" or _WARMUP_STATE["vosk"] == "ready":
             _WARMUP_STATE["status"] = "ready"
@@ -274,14 +282,15 @@ def _run_whisper_sync(tmp_path: str) -> dict[str, Any]:
             arr = np.interp(np.linspace(0, len(arr) - 1, n_out), np.arange(len(arr)), arr).astype(np.float32)
         audio_input = arr
 
-    segments, info = model.transcribe(
-        audio_input,
-        language="en",
-        beam_size=1,
-        condition_on_previous_text=False,
-        vad_filter=True,
-    )
-    seg_list = list(segments)
+    with _WHISPER_INFER_LOCK:
+        segments, info = model.transcribe(
+            audio_input,
+            language="en",
+            beam_size=1,
+            condition_on_previous_text=False,
+            vad_filter=False,
+        )
+        seg_list = list(segments)
     text = " ".join(s.text.strip() for s in seg_list if s.text and s.text.strip()).strip()
     duration_s = round(float(getattr(info, "duration", 0.0) or 0.0), 2)
     avg_logprob = (
