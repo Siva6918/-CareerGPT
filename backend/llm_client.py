@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -17,8 +18,20 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+CACHE_TTL_SECONDS = 600.0
+CACHE_MAX_ENTRIES = 256
+
 _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+_CACHE_LOCK = threading.Lock()
+_RESPONSE_CACHE: dict[str, tuple[float, BaseModel, dict[str, Any]]] = {}
+
+
+def clear_cache() -> None:
+    with _CACHE_LOCK:
+        _RESPONSE_CACHE.clear()
 
 
 def _check_llm_rate_limit(user_id: str) -> bool:
@@ -40,12 +53,12 @@ def get_configured_providers() -> list[dict[str, str]]:
     if os.getenv("GEMINI_API_KEY", "").strip():
         providers.append({
             "name": "gemini",
-            "model": os.getenv("GEMINI_MODEL", "").strip() or "gemini-2.5-flash",
+            "model": os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL,
         })
     if os.getenv("GROQ_API_KEY", "").strip():
         providers.append({
             "name": "groq",
-            "model": os.getenv("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile",
+            "model": os.getenv("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL,
         })
     return providers
 
@@ -109,7 +122,25 @@ def _call_groq(
 
 def _is_retryable_error(exc: Exception) -> bool:
     msg = str(exc).lower()
-    return any(tok in msg for tok in ("429", "rate limit", "resource_exhausted", "500", "502", "503", "504", "timeout"))
+    return any(tok in msg for tok in ("429", "rate limit", "resource_exhausted", "500", "502", "503", "504", "timeout", "timed out"))
+
+
+def _classify_reason(exc: Exception) -> str:
+    msg = str(exc).lower()
+    if "429" in msg or "rate" in msg or "resource_exhausted" in msg or "quota" in msg:
+        return "rate_limit_429"
+    if "timeout" in msg or "timed out" in msg:
+        return "timeout"
+    if "404" in msg or "not found" in msg:
+        return "model_not_found_404"
+    if "401" in msg or "403" in msg or "api_key" in msg or "unauthorized" in msg:
+        return "auth_error"
+    return type(exc).__name__
+
+
+def _cache_key(prompt: str, schema_model: Type[T], system: str | None, temperature: float) -> str:
+    raw = f"{schema_model.__name__}|{temperature}|{system or ''}|{prompt}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def generate_json(
@@ -124,35 +155,59 @@ def generate_json(
     Never logs prompts, transcripts, or API keys.
     """
     t0 = time.perf_counter()
+
+    c_key = _cache_key(prompt, schema_model, system, temperature) if temperature == 0.0 else None
+    if c_key is not None:
+        now_m = time.monotonic()
+        with _CACHE_LOCK:
+            cached = _RESPONSE_CACHE.get(c_key)
+            if cached and (now_m - cached[0]) < CACHE_TTL_SECONDS:
+                _, parsed_obj, cached_meta = cached
+                return parsed_obj, {**cached_meta, "cached": True, "latency_ms": 0.0}
+
     providers = get_configured_providers()
     if not providers:
-        return None, {"provider": None, "model": None, "latency_ms": 0.0, "attempts": 0, "fallback_used": False, "error": "NO_PROVIDER"}
+        return None, {
+            "provider": None,
+            "provider_used": None,
+            "model": None,
+            "model_used": None,
+            "latency_ms": 0.0,
+            "attempts": 0,
+            "fallback_used": False,
+            "fallback_reason": "NO_PROVIDER",
+            "error": "NO_PROVIDER",
+        }
 
     if not _check_llm_rate_limit(user_id):
-        return None, {"provider": None, "model": None, "latency_ms": 0.0, "attempts": 0, "fallback_used": False, "error": "RATE_LIMITED"}
+        return None, {
+            "provider": None,
+            "provider_used": None,
+            "model": None,
+            "model_used": None,
+            "latency_ms": 0.0,
+            "attempts": 0,
+            "fallback_used": False,
+            "fallback_reason": "RATE_LIMITED",
+            "error": "RATE_LIMITED",
+        }
 
     timeout_s = float(os.getenv("LLM_TIMEOUT_SECONDS", "20") or "20")
     total_attempts = 0
+    last_reason: str | None = None
 
     for p_idx, prov in enumerate(providers):
         p_name = prov["name"]
         m_name = prov["model"]
         caller = _call_gemini if p_name == "gemini" else _call_groq
 
-        for retry in range(3):  # initial + up to 2 retries on 429/5xx
+        for retry in range(2):  # initial + 1 retry on 429/timeout/5xx
             total_attempts += 1
             try:
                 raw_text = caller(prompt, schema_model, temperature, system, m_name, timeout_s)
                 cleaned = _extract_json_text(raw_text)
                 try:
                     parsed = schema_model.model_validate_json(cleaned)
-                    return parsed, {
-                        "provider": p_name,
-                        "model": m_name,
-                        "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-                        "attempts": total_attempts,
-                        "fallback_used": p_idx > 0,
-                    }
                 except (ValidationError, ValueError) as ve:
                     # One repair retry on invalid JSON/schema
                     total_attempts += 1
@@ -162,25 +217,41 @@ def generate_json(
                     )
                     raw_repair = caller(repair_prompt, schema_model, 0.0, system, m_name, timeout_s)
                     parsed = schema_model.model_validate_json(_extract_json_text(raw_repair))
-                    return parsed, {
-                        "provider": p_name,
-                        "model": m_name,
-                        "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-                        "attempts": total_attempts,
-                        "fallback_used": p_idx > 0,
-                    }
+
+                meta = {
+                    "provider": p_name,
+                    "provider_used": p_name,
+                    "model": m_name,
+                    "model_used": m_name,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                    "attempts": total_attempts,
+                    "fallback_used": p_idx > 0,
+                    "fallback_reason": last_reason if p_idx > 0 else None,
+                    "cached": False,
+                }
+                if c_key is not None:
+                    with _CACHE_LOCK:
+                        if len(_RESPONSE_CACHE) >= CACHE_MAX_ENTRIES:
+                            oldest = next(iter(_RESPONSE_CACHE))
+                            _RESPONSE_CACHE.pop(oldest, None)
+                        _RESPONSE_CACHE[c_key] = (time.monotonic(), parsed, meta)
+                return parsed, meta
             except Exception as exc:
-                logger.warning("llm_client provider=%s attempt=%d failed: %s", p_name, total_attempts, type(exc).__name__)
-                if retry < 2 and _is_retryable_error(exc):
-                    time.sleep(0.5 * (2**retry))
+                last_reason = f"{p_name}:{_classify_reason(exc)}"
+                logger.warning("llm_client provider=%s attempt=%d failed: %s", p_name, total_attempts, _classify_reason(exc))
+                if retry == 0 and _is_retryable_error(exc):
+                    time.sleep(0.5)
                     continue
                 break
 
     return None, {
         "provider": None,
+        "provider_used": None,
         "model": None,
+        "model_used": None,
         "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
         "attempts": total_attempts,
         "fallback_used": len(providers) > 1,
+        "fallback_reason": last_reason or "ALL_PROVIDERS_FAILED",
         "error": "ALL_PROVIDERS_FAILED",
     }

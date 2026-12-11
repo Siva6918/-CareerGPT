@@ -1,13 +1,13 @@
 state,policy_top,chosen_type,mode,valid_llm,agreed_with_policy_top,latency_ms,rationale
-1_new_user,complete_profile,complete_profile,rule,False,False,1539.9,Your profile and target role are needed before we can benchmark your readiness.
-2_no_resume,fix_resume,fix_resume,rule,False,False,156.1,No resume analysis found yet.
-3_resume_only,practice_interview,practice_interview,rule,False,False,159.2,No mock interview completed yet.
-4_no_skillgap,update_roadmap,update_roadmap,rule,False,False,159.8,A skill-gap check aligns your learning plan to your target role.
-5_stalled_roadmap,follow_roadmap,follow_roadmap,rule,False,False,179.3,Your roadmap has been paused for 8 days.
-6_weak_completeness,practice_interview,practice_interview,rule,False,False,172.4,Interview completeness is currently your weakest measured area (potential +8.0 pts).
-7_low_ats,fix_resume,fix_resume,rule,False,False,500.3,Resume ATS has high impact with low effort (potential +8.6 pts).
-8_low_composure,practice_interview,practice_interview,rule,False,False,2835.5,Interview composure is currently your weakest measured area (potential +9.0 pts).
-9_all_strong_no_jobs,explore_jobs,explore_jobs,rule,False,False,361.7,Your core readiness signals are strong enough to benchmark against live market postings.
-10_all_strong_with_jobs,maintain,maintain,rule,False,False,333.0,All core readiness areas are at 60%+ with strong overall CRS.
-11_dismissed_fix_resume,practice_interview,practice_interview,rule,False,False,319.0,Interview completeness is currently your weakest measured area (potential +5.0 pts).
-12_stale_ats,fix_resume,fix_resume,rule,False,False,270.0,Resume ATS has high impact with low effort (potential +4.9 pts).
+1_new_user,complete_profile,complete_profile,llm,True,True,1741.2,The student needs to finish onboarding to unlock all platform features and progress further.
+2_no_resume,fix_resume,fix_resume,llm,True,True,1200.1,The student has a missing resume skill (docker) and needs to upload an initial resume to pass ATS gating.
+3_resume_only,practice_interview,practice_interview,llm,True,True,1270.0,Practicing interviews is the best way to address your completeness weakness and boost your career readiness score.
+4_no_skillgap,update_roadmap,update_roadmap,llm,True,True,947.7,Updating your roadmap to include Docker will address your missing skill and prepare you for technical rounds effectively.
+5_stalled_roadmap,follow_roadmap,follow_roadmap,llm,True,True,957.1,The student has stalled on their roadmap for over eight days and completing the next task will significantly boost their progress.
+6_weak_completeness,practice_interview,practice_interview,llm,True,True,1395.1,Your answer quality and interview completeness need the most focus to boost your readiness.
+7_low_ats,fix_resume,fix_resume,llm,True,True,1288.3,"The resume ATS score is currently low at 42, with a key missing skill in Docker. Fixing this will yield the highest expected gain for the student's progress."
+8_low_composure,practice_interview,practice_interview,llm,True,True,1236.4,"The student has a low composure score of 40, making interview practice the highest impact area to boost readiness."
+9_all_strong_no_jobs,explore_jobs,explore_jobs,llm,True,True,1157.2,"With a high readiness score of 86 and a completed roadmap, the student is well-prepared to transition into exploring relevant job opportunities."
+10_all_strong_with_jobs,maintain,explore_jobs,llm,True,False,785.6,"With a strong career readiness score of 86 and completed roadmap, you are well-prepared to start exploring relevant job opportunities in the market."
+11_dismissed_fix_resume,practice_interview,practice_interview,llm,True,True,1375.7,"The candidate has strong skill readiness but struggles with interview answer completeness, making targeted technical mock interviews the highest leverage next step."
+12_stale_ats,fix_resume,fix_resume,llm,True,True,1466.2,"The student has a low ATS score of 68 and is missing key skills like docker, offering the highest expected gain."

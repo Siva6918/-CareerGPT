@@ -1,46 +1,56 @@
-"""Manual live LLM smoke test (calls real Gemini/Groq key once for Q-gen and once for judge). Do NOT run in CI."""
+"""Live smoke test for configured LLM providers (Gemini and Groq) via llm_client."""
 
 from __future__ import annotations
 
+import os
 import sys
-import time
 from pathlib import Path
 
 from dotenv import load_dotenv
+from pydantic import BaseModel
 
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
-load_dotenv(BACKEND_ROOT / ".env")
-if str(BACKEND_ROOT) not in sys.path:
-    sys.path.insert(0, str(BACKEND_ROOT))
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
-from modules.interview.judge import score_answer
-from modules.interview.questions import generate_interview_question
+import llm_client
+
+
+class SmokeAck(BaseModel):
+    reply: str
+    ok: bool
+
+
+def _run_one(label: str, monkeypatch_gemini: bool = False) -> None:
+    llm_client.clear_cache()
+    orig_gemini = os.environ.get("GEMINI_API_KEY", "")
+    if monkeypatch_gemini:
+        os.environ["GEMINI_API_KEY"] = ""
+    try:
+        out, meta = llm_client.generate_json(
+            prompt='Return JSON with reply="OK" and ok=true.',
+            schema_model=SmokeAck,
+            temperature=0.0,
+            user_id=f"smoke-{label}",
+        )
+        print(
+            f"[{label}] ok={out is not None} provider={meta.get('provider_used')} "
+            f"model={meta.get('model_used')} latency_ms={meta.get('latency_ms')} "
+            f"fallback_reason={meta.get('fallback_reason')}"
+        )
+    finally:
+        if monkeypatch_gemini:
+            os.environ["GEMINI_API_KEY"] = orig_gemini
 
 
 def main() -> None:
-    t0 = time.perf_counter()
-    q, q_src, q_meta = generate_interview_question(
-        role_title="Full Stack Developer",
-        student_skills=["React", "Node.js", "MongoDB"],
-        missing_skills=["Docker", "CI/CD"],
-        interview_type="technical",
-        difficulty=1,
-        asked_questions=[],
-        user_id="live_smoke",
-    )
-    t_q = round((time.perf_counter() - t0) * 1000.0, 1)
-    print(f"Question ({q_src}, {t_q} ms, meta={q_meta}): {q['text']}")
-    print("Expected points:", q["expected_points"])
-
-    t1 = time.perf_counter()
-    judged = score_answer(
-        question=q["text"],
-        expected_points=q["expected_points"],
-        transcript="In React and Node applications we use Docker containers so local development matches production, and CI pipelines run automated tests before deploying.",
-        user_id="live_smoke",
-    )
-    t_j = round((time.perf_counter() - t1) * 1000.0, 1)
-    print(f"Judge ({judged['scoring_mode']}, {t_j} ms): rubric={judged['rubric']} feedback={judged['feedback']}")
+    load_dotenv(BACKEND_DIR / ".env")
+    print("Configured providers:", [(p["name"], p["model"]) for p in llm_client.get_configured_providers()])
+    _run_one("primary_chain")
+    if os.getenv("GROQ_API_KEY", "").strip():
+        _run_one("groq_direct", monkeypatch_gemini=True)
+    else:
+        print("[groq_direct] skipped (GROQ_API_KEY not set in backend/.env)")
 
 
 if __name__ == "__main__":
