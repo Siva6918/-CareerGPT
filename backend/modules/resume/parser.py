@@ -56,14 +56,34 @@ class ResumeParseError(Exception):
         self.fields = fields
 
 
+def _resolve_tesseract_cmd() -> str | None:
+    import shutil
+
+    env_cmd = os.getenv("TESSERACT_CMD", "").strip()
+    if env_cmd and Path(env_cmd).exists():
+        return env_cmd
+    which_cmd = shutil.which("tesseract")
+    if which_cmd:
+        return which_cmd
+    win_default = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+    if win_default.exists():
+        return str(win_default)
+    return None
+
+
 def _configure_tesseract() -> None:
-    cmd = os.getenv("TESSERACT_CMD", "").strip()
+    cmd = _resolve_tesseract_cmd()
     if cmd:
         pytesseract.pytesseract.tesseract_cmd = cmd
 
 
 def is_tesseract_available() -> bool:
     _configure_tesseract()
+    cmd = getattr(pytesseract.pytesseract, "tesseract_cmd", None)
+    if cmd and Path(cmd).exists():
+        tessdata_eng = Path(cmd).parent / "tessdata" / "eng.traineddata"
+        if not tessdata_eng.exists():
+            return False
     try:
         _ = pytesseract.get_tesseract_version()
         return True

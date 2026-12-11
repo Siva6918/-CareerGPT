@@ -14,7 +14,14 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from modules.interview.stt import _resolve_dir, get_whisper_model, transcribe_audio_bytes
+from modules.interview.stt import (
+    _resolve_dir,
+    _transcribe_wav_with_vosk,
+    get_vosk_model,
+    get_whisper_model,
+    resolve_vosk_model_dir,
+    transcribe_audio_bytes,
+)
 
 FIXTURE_PATH = BACKEND_ROOT / "tests" / "fixtures" / "sample_speech.wav"
 EXPECTED_TEXT = "Python and React are used to build full stack web applications with REST APIs."
@@ -73,6 +80,17 @@ def main() -> None:
     missing = [kw for kw in EXPECTED_KEYWORDS if kw not in low]
     if missing:
         raise AssertionError(f"Missing expected keywords {missing} in transcript: {res['transcript']}")
+
+    vosk_dir = resolve_vosk_model_dir()
+    assert get_vosk_model() is not None, f"Vosk failed to load from {vosk_dir}"
+    tv0 = time.perf_counter()
+    vosk_text = _transcribe_wav_with_vosk(str(wav_path))
+    vosk_ms = round((time.perf_counter() - tv0) * 1000.0, 1)
+    print(f"Vosk Transcript: {vosk_text}")
+    print(f"Vosk Time: {vosk_ms} ms | Model path: {vosk_dir}")
+    if not any(kw in vosk_text.lower() for kw in EXPECTED_KEYWORDS):
+        raise AssertionError(f"Vosk transcript missing expected keywords: {vosk_text}")
+
     print("stt_selftest PASSED")
 
     if "--bench" in sys.argv:

@@ -282,11 +282,29 @@ export default function InterviewPage() {
 
     dispatch({ type: "START_TRANSCRIBING" });
     const wavBlob = encodeWavFromInt16Chunks(chunks, 16000);
+    if (voiceOn) {
+      tts.speak("Got it, let me review that.");
+    }
+    let provisionalShown = false;
+    const slowTimer = setTimeout(() => {
+      if (liveTextRef.current) {
+        provisionalShown = true;
+        setTranscript(liveTextRef.current);
+        setSttNotice("Polishing...");
+        dispatch({ type: "ENTER_REVIEW" });
+      }
+    }, 12000);
     try {
       const res = await transcribeAudio(sid, qObj.id, wavBlob, liveTextRef.current);
+      clearTimeout(slowTimer);
       setTranscript(res.transcript || liveTextRef.current);
-      if (res.stt_engine === "vosk" && res.notice) setSttNotice(res.notice);
+      if (res.stt_engine === "vosk" && res.notice) {
+        setSttNotice(res.notice);
+      } else if (provisionalShown) {
+        setSttNotice("");
+      }
     } catch (err) {
+      clearTimeout(slowTimer);
       const apiErr = extractApiError(err);
       if (liveTextRef.current) {
         setTranscript(liveTextRef.current);
@@ -295,6 +313,7 @@ export default function InterviewPage() {
         setError(apiErr);
       }
     } finally {
+      clearTimeout(slowTimer);
       dispatch({ type: "ENTER_REVIEW" });
       setAutoSendSec(8);
     }

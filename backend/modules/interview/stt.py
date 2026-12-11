@@ -72,8 +72,46 @@ def get_whisper_model():
                 local_dir = _resolve_dir("WHISPER_MODEL_DIR", "../resources/models/whisper-base")
                 model_ref = str(local_dir) if (local_dir / "model.bin").exists() else (os.getenv("WHISPER_MODEL", "base").strip() or "base")
                 compute_type = os.getenv("WHISPER_COMPUTE", "int8").strip() or "int8"
-                _WHISPER_MODEL = WhisperModel(model_ref, device="cpu", compute_type=compute_type)
+                phys_cores = max(2, (os.cpu_count() or 4) // 2)
+                _WHISPER_MODEL = WhisperModel(
+                    model_ref,
+                    device="cpu",
+                    compute_type=compute_type,
+                    cpu_threads=phys_cores,
+                    num_workers=1,
+                )
     return _WHISPER_MODEL
+
+
+def _has_vosk_files(p: Path) -> bool:
+    return p.is_dir() and (p / "am").is_dir() and (p / "conf").is_dir() and (p / "graph").is_dir()
+
+
+def resolve_vosk_model_dir() -> Path:
+    """Resolve Vosk model directory from VOSK_MODEL_DIR, descending into nested or sibling vosk-model* dirs."""
+    vosk_dir = _resolve_dir("VOSK_MODEL_DIR", "../resources/models/vosk")
+    if _has_vosk_files(vosk_dir):
+        return vosk_dir
+
+    # Single nested model directory inside vosk_dir
+    if vosk_dir.is_dir():
+        subdirs = [d for d in vosk_dir.iterdir() if d.is_dir()]
+        if len(subdirs) == 1 and _has_vosk_files(subdirs[0]):
+            return subdirs[0]
+        for d in subdirs:
+            if _has_vosk_files(d):
+                return d
+
+    # Parent directory (e.g. resources/models/vosk-model-small-en-in-0.4)
+    parent = vosk_dir.parent
+    if parent.is_dir():
+        for d in sorted(parent.iterdir()):
+            if d.is_dir() and d.name.startswith("vosk-model") and _has_vosk_files(d):
+                return d
+
+    raise FileNotFoundError(
+        f"Valid Vosk model (requiring am/, conf/, graph/) not found at {vosk_dir} or {parent}."
+    )
 
 
 def get_vosk_model():
@@ -81,8 +119,9 @@ def get_vosk_model():
     if _VOSK_MODEL is None:
         with _VOSK_LOCK:
             if _VOSK_MODEL is None:
-                vosk_dir = _resolve_dir("VOSK_MODEL_DIR", "../resources/models/vosk")
-                if not ((vosk_dir / "am").exists() or (vosk_dir / "conf").exists()):
+                try:
+                    vosk_dir = resolve_vosk_model_dir()
+                except FileNotFoundError:
                     return None
                 from vosk import Model, SetLogLevel
 
@@ -209,7 +248,13 @@ def _run_whisper_sync(tmp_path: str) -> dict[str, Any]:
             arr = np.interp(np.linspace(0, len(arr) - 1, n_out), np.arange(len(arr)), arr).astype(np.float32)
         audio_input = arr
 
-    segments, info = model.transcribe(audio_input, language="en", vad_filter=True)
+    segments, info = model.transcribe(
+        audio_input,
+        language="en",
+        beam_size=1,
+        condition_on_previous_text=False,
+        vad_filter=True,
+    )
     seg_list = list(segments)
     text = " ".join(s.text.strip() for s in seg_list if s.text and s.text.strip()).strip()
     duration_s = round(float(getattr(info, "duration", 0.0) or 0.0), 2)

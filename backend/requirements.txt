@@ -2,7 +2,8 @@ flask==3.1.0
 flask-cors==5.0.0
 flask-jwt-extended==4.7.1
 flask-socketio==5.5.1
-pymongo[srv]==4.10.1
+pymongo==4.16.0
+dnspython>=2.6.1
 certifi>=2024.8.30
 bcrypt==4.2.1
 python-dotenv==1.0.1
@@ -26,4 +27,4 @@ groq==1.7.0
 jiwer==4.0.0
 simple-websocket==1.1.0
 vosk==0.3.45
-av==14.4.0
+av==15.1.0
