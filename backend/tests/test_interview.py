@@ -205,7 +205,11 @@ def test_emotion_parity_500_sample_and_benchmark():
     fer_test = REPO_ROOT / "resources" / "datasets" / "fer2013" / "test"
     labels = json.loads((mdir / "emotion_labels.json").read_text(encoding="utf-8"))
 
-    pred_keras = get_emotion_predictor(mdir)
+    from modules.interview.emotion import EmotionPredictor
+
+    pred_keras = EmotionPredictor(mdir, backend="keras")
+    pred_tfl = get_emotion_predictor(mdir)
+    assert pred_tfl.backend == "tflite"
     raw_model = tf.keras.models.load_model(str(mdir / "emotion_cnn.keras"), compile=False)
 
     # Gather 500 stratified-ish sample images from FER-2013 test/
@@ -216,23 +220,35 @@ def test_emotion_parity_500_sample_and_benchmark():
             samples.append((p, lbl_idx))
     samples = samples[:500]
 
-    # Parity check on first 20 images + 500-image accuracy
-    correct = 0
-    max_diff = 0.0
+    # Parity check on first 20 images + 500-image accuracy for both .keras and .tflite
+    correct_keras = 0
+    correct_tfl = 0
+    max_diff_raw = 0.0
+    max_diff_tfl = 0.0
     for i, (img_path, true_idx) in enumerate(samples):
         bgr = cv2.imread(str(img_path))
         tensor = preprocess_face_crop(bgr, img_size=pred_keras.img_size)
-        p_backend = pred_keras.predict_tensor(tensor)
+        p_keras = pred_keras.predict_tensor(tensor)
+        p_tfl = pred_tfl.predict_tensor(tensor)
         if i < 20:
             p_raw = raw_model(tensor, training=False).numpy()[0]
-            max_diff = max(max_diff, float(np.max(np.abs(p_backend - p_raw))))
-        if int(np.argmax(p_backend)) == true_idx:
-            correct += 1
+            max_diff_raw = max(max_diff_raw, float(np.max(np.abs(p_keras - p_raw))))
+            max_diff_tfl = max(max_diff_tfl, float(np.max(np.abs(p_tfl - p_keras))))
+        if int(np.argmax(p_keras)) == true_idx:
+            correct_keras += 1
+        if int(np.argmax(p_tfl)) == true_idx:
+            correct_tfl += 1
 
-    acc_500 = correct / len(samples)
-    print(f"\nEmotion parity max_diff (20 imgs) = {max_diff:.2e} | 500-img FER test acc = {acc_500:.4f}")
-    assert max_diff < 1e-4
-    assert acc_500 >= 0.60
+    acc_keras = correct_keras / len(samples)
+    acc_tfl = correct_tfl / len(samples)
+    print(
+        f"\nEmotion parity (20 imgs): .keras vs raw max_diff={max_diff_raw:.2e} | "
+        f".tflite vs .keras max_diff={max_diff_tfl:.2e}"
+    )
+    print(f"500-img FER test acc -> .keras={acc_keras:.4f} | .tflite={acc_tfl:.4f}")
+    assert max_diff_raw < 1e-4
+    assert max_diff_tfl < 1e-3
+    assert acc_keras >= 0.60 and acc_tfl >= 0.60
 
     # Benchmark .keras (tf.function) vs .tflite CPU latency
     dummy = np.zeros((1, pred_keras.img_size, pred_keras.img_size, 3), dtype=np.float32)
@@ -244,9 +260,6 @@ def test_emotion_parity_500_sample_and_benchmark():
         pred_keras.predict_tensor(dummy)
         keras_times.append((time.perf_counter() - t0) * 1000.0)
 
-    from modules.interview.emotion import EmotionPredictor
-
-    pred_tfl = EmotionPredictor(mdir, backend="tflite")
     for _ in range(10):
         pred_tfl.predict_tensor(dummy)
     tfl_times = []
@@ -268,6 +281,13 @@ def test_emotion_parity_500_sample_and_benchmark():
 
     # Composure < 10 frames -> None
     assert session_composure([{"happy": 0.9, "neutral": 0.1}] * 5)["composure"] is None
+
+    # Free Keras session RAM so combined pytest runs stay light on student laptops
+    import gc
+
+    del raw_model, pred_keras
+    tf.keras.backend.clear_session()
+    gc.collect()
 
 
 def test_socketio_auth_and_no_frame_persistence(ctx):

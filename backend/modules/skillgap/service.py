@@ -7,12 +7,23 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from pydantic import BaseModel, Field
+
 from llm_client import generate_json
 from modules.jobs.engine import get_jobs_index
 from modules.resume.scorer import build_role_target, build_track_target
 from modules.resume.tracks import get_track_requirements
 from modules.skillgap.catalog_loader import get_skill_meta, resolve_resources
 from modules.skills.mapper import get_display_name, get_skills_mapper
+
+
+class WeekWordingSchema(BaseModel):
+    week_focus_sentence: str = Field(min_length=5, max_length=220)
+    project_idea_text: str = Field(min_length=5, max_length=260)
+
+
+class RoadmapWordingSchema(BaseModel):
+    weeks: list[WeekWordingSchema]
 
 
 class SkillGapError(Exception):
@@ -213,6 +224,7 @@ def _build_roadmap(
     ordered_missing: list[dict[str, Any]],
     weeks: int,
     hours_per_week: int,
+    user_id: str = "global",
 ) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
     """Deterministic scheduler: respects prerequisites, weekly hour caps, 15% project reserve, polish task."""
     weeks_out: list[dict[str, Any]] = []
@@ -299,15 +311,36 @@ def _build_roadmap(
             "tasks": week_tasks,
         })
 
-    # Clearly marked optional LLM hook (stubbed in Step 4.3; falls back cleanly to template mode)
+    # Optional LLM wording (passes only skill names & catalog project ideas; never adds URLs or skills)
     mode = "template"
-    llm_res = generate_json(
-        prompt=f"Summarize focus sentences for {len(weeks_out)} weeks.",
-        schema={"weeks": [{"week_focus_sentence": "str", "project_idea_text": "str"}]},
-        temperature=0,
+    week_summaries = [
+        {
+            "week": wk["week"],
+            "skills": sorted({t["skill"] for t in wk["tasks"] if t["type"] == "learn"}),
+            "catalog_project_idea": wk["project_idea"],
+        }
+        for wk in weeks_out
+    ]
+    llm_prompt = (
+        f"Write a concise, motivating focus sentence and a clear mini-project description for each of the {len(weeks_out)} weeks below.\n"
+        "Use ONLY the listed skills and catalog project ideas. Do NOT add URLs, links, or new skills.\n"
+        f"Weeks: {week_summaries}"
     )
-    if isinstance(llm_res, dict) and isinstance(llm_res.get("weeks"), list):
+    parsed_llm, _ = generate_json(
+        prompt=llm_prompt,
+        schema_model=RoadmapWordingSchema,
+        temperature=0.3,
+        system="You are a concise CSE career mentor. Return valid JSON matching the schema.",
+        user_id=user_id,
+    )
+    if isinstance(parsed_llm, RoadmapWordingSchema) and len(parsed_llm.weeks) == len(weeks_out):
         mode = "llm"
+        for wk, w_text in zip(weeks_out, parsed_llm.weeks):
+            wk["focus"] = w_text.week_focus_sentence.strip()
+            wk["project_idea"] = w_text.project_idea_text.strip()
+            for t in wk["tasks"]:
+                if t.get("type") == "project":
+                    t["title"] = f"Mini-project ({t['skill']}): {wk['project_idea']}"
 
     left_over = [
         {
@@ -441,7 +474,7 @@ def analyze_skillgap(
     coverage_pct = round(coverage * 100)
 
     ordered_missing = _topo_order_skills(missing_skills, covered_low_set)
-    roadmap_body, left_over, mode = _build_roadmap(ordered_missing, weeks=weeks, hours_per_week=hours_per_week)
+    roadmap_body, left_over, mode = _build_roadmap(ordered_missing, weeks=weeks, hours_per_week=hours_per_week, user_id=user_id)
 
     analysis_id = f"sg_{uuid.uuid4().hex[:12]}"
     roadmap_id = f"rm_{uuid.uuid4().hex[:12]}"

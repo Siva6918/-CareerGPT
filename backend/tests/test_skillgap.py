@@ -223,3 +223,36 @@ def test_mern_good_vs_weak_gap_ratio(ctx):
     gap_weak = r_w_gap.get_json()["gap_ratio"]
     print(f"MERN gap_ratio -> good={gap_good:.4f}, weak={gap_weak:.4f}")
     assert gap_good < gap_weak and gap_good <= 0.25
+
+
+def test_skillgap_optional_llm_wording_mocked(ctx):
+    from unittest.mock import patch
+    from modules.skillgap.service import RoadmapWordingSchema, WeekWordingSchema
+
+    client, _ = ctx
+    h = _auth_headers(client, "sgllm@example.edu")
+    catalog_ids = set(get_catalog()["by_id"].keys())
+
+    mock_resp = RoadmapWordingSchema(
+        weeks=[
+            WeekWordingSchema(
+                week_focus_sentence=f"LLM Week {i}: master core skills cleanly.",
+                project_idea_text=f"LLM Project {i}: build and test a small module.",
+            )
+            for i in range(1, 5)
+        ]
+    )
+    with patch("modules.skillgap.service.generate_json", return_value=(mock_resp, {"provider": "gemini"})):
+        r = client.post(
+            "/api/skillgap/analyze",
+            headers=h,
+            json={"target": "track:full-stack", "weeks": 4, "hours_per_week": 10},
+        )
+    assert r.status_code == 200
+    data = r.get_json()
+    assert data["mode"] == "llm"
+    assert data["roadmap"]["weeks"][0]["focus"].startswith("LLM Week 1:")
+    for wk in data["roadmap"]["weeks"]:
+        for t in wk["tasks"]:
+            for rid in t.get("resource_ids", []):
+                assert rid in catalog_ids or rid.startswith("search_")
