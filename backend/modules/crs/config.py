@@ -8,7 +8,9 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_ROOT = BACKEND_DIR.parent
 
-SCHEMA_PATH = REPO_ROOT / "ml-notebooks" / "crs_schema.json"
+_REPO_SCHEMA = REPO_ROOT / "ml-notebooks" / "crs_schema.json"
+_BUNDLED_SCHEMA = Path(__file__).resolve().parent / "crs_schema.json"
+SCHEMA_PATH = _REPO_SCHEMA if _REPO_SCHEMA.exists() else _BUNDLED_SCHEMA
 MODELS_DIR = Path(os.getenv("MODELS_DIR", str(REPO_ROOT / "resources" / "models")))
 if not MODELS_DIR.is_absolute():
     MODELS_DIR = (BACKEND_DIR / MODELS_DIR).resolve()

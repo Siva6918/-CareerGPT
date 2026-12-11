@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "label": "panel_pass",
+  "label_meaning": "Binary (1/0) faculty or T&P mock-panel readiness rating (NOT real placement outcome)",
+  "features": [
+    { "name": "ats_score", "type": "float", "range": [0, 100], "required": true },
+    { "name": "answer_correctness", "type": "float", "range": [0, 10], "required": true },
+    { "name": "answer_completeness", "type": "float", "range": [0, 10], "required": true },
+    { "name": "answer_relevance", "type": "float", "range": [0, 10], "required": true },
+    { "name": "answer_clarity", "type": "float", "range": [0, 10], "required": true },
+    { "name": "composure", "type": "float", "range": [0, 100], "required": true },
+    { "name": "skill_gap_ratio", "type": "float", "range": [0, 1], "required": true },
+    { "name": "cgpa", "type": "float", "range": [0, 10], "required": true },
+    { "name": "internships", "type": "int", "range": [0, 20], "required": true },
+    { "name": "backlogs", "type": "int", "range": [0, 50], "required": true },
+    { "name": "coding_solved", "type": "int", "range": [0, 5000], "required": false }
+  ]
+}

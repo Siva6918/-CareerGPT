@@ -176,7 +176,11 @@ def main() -> int:
         assert code == 200, f"profile update failed: {code} {prof}"
 
         print("[4/10] Resume ATS analysis ...")
-        pdf = _build_minimal_pdf("Full Stack Developer Python React Node.js SQL Docker Git Projects")
+        pdf = _build_minimal_pdf(
+            "Skills: Python, React, Node.js, Express, MongoDB, SQL, Docker, Git, TypeScript, REST API. "
+            "Projects: Built CareerGPT full stack web app with Flask, React, and MongoDB. "
+            "Education: B.Tech Computer Science and Engineering, CGPA 8.4."
+        )
         body, ctype = _multipart_resume(pdf, "15-1252.00")
         code, res = _req(
             args.base_url,
