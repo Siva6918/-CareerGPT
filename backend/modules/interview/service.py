@@ -429,6 +429,12 @@ def finish_interview(user_id: str, db: Any, session_id: str) -> dict[str, Any]:
         recompute_and_store(user_id, db)
     except Exception:
         pass
+    try:
+        from modules.mentor.service import on_event
+
+        on_event(user_id, "interview", db)
+    except Exception:
+        pass
 
     return {
         "report_id": report_id,

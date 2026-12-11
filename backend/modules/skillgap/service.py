@@ -541,6 +541,12 @@ def analyze_skillgap(
             recompute_and_store(user_id, db)
         except Exception:
             pass
+        try:
+            from modules.mentor.service import on_event
+
+            on_event(user_id, "skillgap", db)
+        except Exception:
+            pass
 
     return {
         "analysis_id": analysis_id,
@@ -644,9 +650,15 @@ def toggle_roadmap_task(
         {"$set": {"weeks": weeks, "progress_pct": pct, "done_count": done_cnt, "total_tasks": total}},
     )
     db["users"].update_one(
-        {"user_id": user_id},
+        {"id": user_id},
         {"$set": {"latest_scores.roadmap_progress": {"pct": pct, "at": now}}},
     )
+    try:
+        from modules.mentor.service import on_event
+
+        on_event(user_id, "roadmap_progress", db)
+    except Exception:
+        pass
     return {"roadmap_id": roadmap_id, "task_id": task_id, "done": bool(done), "progress_pct": pct, "done_count": done_cnt, "total_tasks": total}
 
 

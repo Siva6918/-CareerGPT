@@ -77,6 +77,12 @@ def update_profile():
         recompute_and_store(user_id, get_db())
     except Exception:
         pass
+    try:
+        from modules.mentor.service import on_event
+
+        on_event(user_id, "profile", get_db())
+    except Exception:
+        pass
     return jsonify(res), 200
 
 

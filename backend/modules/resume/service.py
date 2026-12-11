@@ -234,6 +234,12 @@ def analyze_resume(
         recompute_and_store(user_id, db)
     except Exception:
         pass
+    try:
+        from modules.mentor.service import on_event
+
+        on_event(user_id, "ats", db)
+    except Exception:
+        pass
 
     return {k: v for k, v in analysis_doc.items() if k not in {"_id", "owner_id", "created_ts"}}
 
