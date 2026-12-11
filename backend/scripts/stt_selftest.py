@@ -15,11 +15,11 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from modules.interview.stt import (
-    _resolve_dir,
     _transcribe_wav_with_vosk,
     get_vosk_model,
     get_whisper_model,
     resolve_vosk_model_dir,
+    resolve_whisper_model_ref,
     transcribe_audio_bytes,
 )
 
@@ -73,7 +73,7 @@ def main() -> None:
     t0 = time.perf_counter()
     res = transcribe_audio_bytes(raw, wav_path.name)
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-    model_dir = _resolve_dir("WHISPER_MODEL_DIR", "../resources/models/whisper-base")
+    model_dir = resolve_whisper_model_ref()
     print(f"Transcript: {res['transcript']}")
     print(f"Engine: {res['stt_engine']} | Time: {elapsed_ms} ms | Model path: {model_dir}")
     low = res["transcript"].lower()

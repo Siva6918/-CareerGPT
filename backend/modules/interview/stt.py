@@ -62,6 +62,22 @@ def _is_valid_audio_magic(raw: bytes, filename: str) -> bool:
     return ext in {".wav", ".webm", ".ogg", ".mp4", ".m4a"}
 
 
+def resolve_whisper_model_ref() -> str:
+    """Prefer local whisper-base.en (default), falling back to local whisper-base or WHISPER_MODEL."""
+    env_dir = os.getenv("WHISPER_MODEL_DIR", "").strip()
+    if env_dir:
+        p = _resolve_dir("WHISPER_MODEL_DIR", "../resources/models/whisper-base.en")
+        if (p / "model.bin").exists():
+            return str(p)
+    base_en_dir = _resolve_dir("WHISPER_MODEL_DIR", "../resources/models/whisper-base.en")
+    if (base_en_dir / "model.bin").exists():
+        return str(base_en_dir)
+    base_dir = (_BACKEND_ROOT / "../resources/models/whisper-base").resolve()
+    if (base_dir / "model.bin").exists():
+        return str(base_dir)
+    return os.getenv("WHISPER_MODEL", "base.en").strip() or "base.en"
+
+
 def get_whisper_model():
     global _WHISPER_MODEL
     if _WHISPER_MODEL is None:
@@ -69,17 +85,27 @@ def get_whisper_model():
             if _WHISPER_MODEL is None:
                 from faster_whisper import WhisperModel
 
-                local_dir = _resolve_dir("WHISPER_MODEL_DIR", "../resources/models/whisper-base")
-                model_ref = str(local_dir) if (local_dir / "model.bin").exists() else (os.getenv("WHISPER_MODEL", "base").strip() or "base")
+                model_ref = resolve_whisper_model_ref()
                 compute_type = os.getenv("WHISPER_COMPUTE", "int8").strip() or "int8"
                 phys_cores = max(2, (os.cpu_count() or 4) // 2)
-                _WHISPER_MODEL = WhisperModel(
-                    model_ref,
-                    device="cpu",
-                    compute_type=compute_type,
-                    cpu_threads=phys_cores,
-                    num_workers=1,
-                )
+                try:
+                    _WHISPER_MODEL = WhisperModel(
+                        model_ref,
+                        device="cpu",
+                        compute_type=compute_type,
+                        cpu_threads=phys_cores,
+                        num_workers=1,
+                    )
+                except Exception:
+                    fallback_dir = (_BACKEND_ROOT / "../resources/models/whisper-base").resolve()
+                    fb_ref = str(fallback_dir) if (fallback_dir / "model.bin").exists() else "base"
+                    _WHISPER_MODEL = WhisperModel(
+                        fb_ref,
+                        device="cpu",
+                        compute_type=compute_type,
+                        cpu_threads=phys_cores,
+                        num_workers=1,
+                    )
     return _WHISPER_MODEL
 
 

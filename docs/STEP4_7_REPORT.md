@@ -39,7 +39,7 @@
 | `base.en` (`beam=1`, `no_prev`, `cores=6`, `vad=True`) | `5.82s` | `0.159` | `8.07s` | `0.174` |
 | `tiny.en` (`beam=1`, `no_prev`, `cores=6`, `vad=True`) | `2.44s` | `0.188` | `3.41s` | `0.188` |
 
-  - **Chosen default:** `base` (`resources/models/whisper-base`, `int8`, `beam_size=1`, `condition_on_previous_text=False`, `cpu_threads=physical_cores`, `num_workers=1`, `vad_filter=True`) — keeps 30s at `5.32s` (`< 10s` target) and 60s at `7.14s` with identical 30s WER (`0.203`) and fully offline operation.
+  - **Chosen default (updated):** `base.en` (`resources/models/whisper-base.en`, `int8`, `beam_size=1`, `condition_on_previous_text=False`, `cpu_threads=physical_cores`, `num_workers=1`, `vad_filter=True`), with `resources/models/whisper-base` (`base`) kept as automatic fallback. `base.en` cuts 30s WER from `0.203` to `0.159` and 60s WER from `0.196` to `0.174` for ~0.5–0.9s extra latency (`5.82s` / `8.07s`), still well under the `< 10s` target. `stt_selftest.py` passed with `whisper-base.en` (`3192.4 ms`) and `test_interview.py` passed (`6 passed`).
   - Updated `InterviewPage.jsx` to speak an acknowledgement while Whisper transcribes in the background and show live Vosk text (`"Polishing..."`) if Whisper takes `> 12s`.
 
 ## 3. OCR Detection (Windows)

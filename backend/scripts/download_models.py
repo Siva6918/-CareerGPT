@@ -24,16 +24,15 @@ def _dir_size_mb(path: Path) -> float:
 
 def download_whisper() -> Path:
     from faster_whisper import WhisperModel
-    from faster_whisper.utils import download_model
+    from huggingface_hub import snapshot_download
 
-    out_dir = MODELS_DIR / "whisper-base"
+    out_dir = MODELS_DIR / "whisper-base.en"
     out_dir.mkdir(parents=True, exist_ok=True)
     if not (out_dir / "model.bin").exists():
-        print("Downloading faster-whisper 'base' model...", flush=True)
-        download_model("base", output_dir=str(out_dir))
-    # Verify load + VAD works offline
+        print("Downloading faster-whisper 'base.en' model...", flush=True)
+        snapshot_download("Systran/faster-whisper-base.en", local_dir=str(out_dir))
     _ = WhisperModel(str(out_dir), device="cpu", compute_type="int8")
-    print(f"Whisper 'base' ready at {out_dir} ({_dir_size_mb(out_dir)} MB)")
+    print(f"Whisper 'base.en' ready at {out_dir} ({_dir_size_mb(out_dir)} MB)")
     return out_dir
 
 
