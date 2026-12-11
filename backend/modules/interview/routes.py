@@ -1,67 +1,244 @@
-"""Mock Interview routes and Socket.IO /interview namespace."""
+"""Mock Interview HTTP + Socket.IO routes (Module 2)."""
 
 from __future__ import annotations
 
+import base64
+import threading
+import time
+from collections import defaultdict, deque
 from typing import Literal
 
-from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required
-from flask_socketio import SocketIO, emit
+from flask import Blueprint, current_app, jsonify, request
+from flask_jwt_extended import decode_token, get_jwt_identity, jwt_required
+from flask_socketio import emit
 from pydantic import BaseModel, Field
 
+from app.errors import api_error
+from app.extensions import get_db
+from modules.interview.emotion import get_emotion_predictor
 from modules.interview.service import (
-    finish_interview_mock,
-    process_frame_mock,
-    score_answer_mock,
-    start_interview_mock,
+    InterviewError,
+    append_emotion_frame,
+    delete_session,
+    finish_interview,
+    get_report,
+    list_sessions,
+    start_interview,
+    submit_answer,
 )
+from modules.interview.stt import STTError, transcribe_audio_bytes
 
 interview_bp = Blueprint("interview", __name__)
 
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+_SID_USERS: dict[str, str] = {}
+_SID_BUSY: set[str] = set()
+_BUSY_LOCK = threading.Lock()
 
-class InterviewStartSchema(BaseModel):
-    target_role_soc: str = Field(min_length=1, max_length=30)
+
+def _check_rate_limit(user_id: str, limit: int = 30) -> bool:
+    now = time.monotonic()
+    with _RATE_LOCK:
+        q = _RATE_BUCKETS[user_id]
+        while q and now - q[0] > 60.0:
+            q.popleft()
+        if len(q) >= limit:
+            return False
+        q.append(now)
+        return True
+
+
+class StartInterviewSchema(BaseModel):
+    target_role_soc: str | None = Field(default=None, max_length=120)
+    track: str | None = Field(default=None, max_length=120)
     type: Literal["technical", "hr", "mixed"] = "mixed"
-    num_questions: int = Field(default=5, ge=1, le=15)
+    num_questions: int = Field(default=5, ge=3, le=10)
+    difficulty_start: int = Field(default=1, ge=1, le=3)
+    mode: Literal["video_audio", "audio_only", "text_only"] = "video_audio"
+    focus_area: str | None = Field(default=None, max_length=80)
 
 
-class InterviewAnswerSchema(BaseModel):
+class AnswerSchema(BaseModel):
     session_id: str = Field(min_length=1, max_length=120)
-    question_id: str = Field(min_length=1, max_length=60)
-    transcript: str = Field(min_length=1, max_length=10000)
+    question_id: str = Field(min_length=1, max_length=120)
+    transcript: str = Field(max_length=12000)
 
 
-class InterviewFinishSchema(BaseModel):
+class FinishSchema(BaseModel):
     session_id: str = Field(min_length=1, max_length=120)
 
 
 @interview_bp.post("/start")
 @jwt_required()
-def start_interview():
-    payload = InterviewStartSchema.model_validate(request.get_json(silent=True) or {})
-    return jsonify(
-        start_interview_mock(payload.target_role_soc, payload.type, payload.num_questions)
-    ), 200
+def post_start():
+    user_id = get_jwt_identity()
+    if not _check_rate_limit(user_id, 20):
+        return api_error("RATE_LIMITED", "Rate limit exceeded.", status=429)
+    payload = StartInterviewSchema.model_validate(request.get_json(silent=True) or {})
+    target = payload.track or payload.target_role_soc
+    try:
+        res = start_interview(
+            user_id=user_id,
+            db=get_db(),
+            target=target,
+            interview_type=payload.type,
+            num_questions=payload.num_questions,
+            difficulty_start=payload.difficulty_start,
+            mode=payload.mode,
+            focus_area=payload.focus_area,
+            models_dir=current_app.config.get("MODELS_DIR"),
+        )
+        return jsonify(res), 200
+    except InterviewError as exc:
+        return api_error(exc.code, exc.message, status=exc.status)
+
+
+@interview_bp.post("/transcribe")
+@jwt_required()
+def post_transcribe():
+    user_id = get_jwt_identity()
+    if not _check_rate_limit(user_id, 30):
+        return api_error("RATE_LIMITED", "Rate limit exceeded.", status=429)
+    session_id = request.form.get("session_id", "").strip()
+    question_id = request.form.get("question_id", "").strip()
+    if not session_id or not question_id:
+        return api_error("VALIDATION_ERROR", "session_id and question_id are required.", status=400)
+    db = get_db()
+    if db is not None:
+        sess = db["interview_sessions"].find_one({"session_id": session_id, "owner_id": user_id})
+        if not sess:
+            return api_error("SESSION_NOT_FOUND", "Interview session not found.", status=404)
+    file = request.files.get("audio")
+    if file is None:
+        return api_error("VALIDATION_ERROR", "audio file is required.", status=400)
+    raw = file.read()
+    try:
+        return jsonify(transcribe_audio_bytes(raw, file.filename or "answer.webm")), 200
+    except STTError as exc:
+        return api_error(exc.code, exc.message, status=exc.status)
 
 
 @interview_bp.post("/answer")
 @jwt_required()
-def submit_answer():
-    payload = InterviewAnswerSchema.model_validate(request.get_json(silent=True) or {})
-    return jsonify(
-        score_answer_mock(payload.session_id, payload.question_id, payload.transcript)
-    ), 200
+def post_answer():
+    user_id = get_jwt_identity()
+    if not _check_rate_limit(user_id, 30):
+        return api_error("RATE_LIMITED", "Rate limit exceeded.", status=429)
+    payload = AnswerSchema.model_validate(request.get_json(silent=True) or {})
+    try:
+        res = submit_answer(
+            user_id=user_id,
+            db=get_db(),
+            session_id=payload.session_id,
+            question_id=payload.question_id,
+            transcript=payload.transcript,
+            models_dir=current_app.config.get("MODELS_DIR"),
+        )
+        return jsonify(res), 200
+    except InterviewError as exc:
+        return api_error(exc.code, exc.message, status=exc.status)
 
 
 @interview_bp.post("/finish")
 @jwt_required()
-def finish_interview():
-    payload = InterviewFinishSchema.model_validate(request.get_json(silent=True) or {})
-    return jsonify(finish_interview_mock(payload.session_id)), 200
+def post_finish():
+    user_id = get_jwt_identity()
+    payload = FinishSchema.model_validate(request.get_json(silent=True) or {})
+    try:
+        return jsonify(finish_interview(user_id, get_db(), payload.session_id)), 200
+    except InterviewError as exc:
+        return api_error(exc.code, exc.message, status=exc.status)
 
 
-def register_interview_socketio(sio: SocketIO) -> None:
-    @sio.on("frame", namespace="/interview")
-    def handle_frame(_data):
-        # Frame is discarded immediately in memory; never persisted to disk or DB.
-        emit("emotion", process_frame_mock(), namespace="/interview")
+@interview_bp.get("/sessions")
+@jwt_required()
+def get_sessions():
+    user_id = get_jwt_identity()
+    return jsonify({"sessions": list_sessions(user_id, get_db())}), 200
+
+
+@interview_bp.get("/report/<report_id>")
+@jwt_required()
+def get_one_report(report_id: str):
+    user_id = get_jwt_identity()
+    rep = get_report(user_id, get_db(), report_id)
+    if rep is None:
+        return api_error("REPORT_NOT_FOUND", "Interview report not found.", status=404)
+    return jsonify(rep), 200
+
+
+@interview_bp.delete("/session/<session_id>")
+@jwt_required()
+def delete_one_session(session_id: str):
+    user_id = get_jwt_identity()
+    if not delete_session(user_id, get_db(), session_id):
+        return api_error("SESSION_NOT_FOUND", "Interview session not found.", 404)
+    return jsonify({"deleted": True, "session_id": session_id}), 200
+
+
+def register_interview_socketio(socketio) -> None:
+    """Register /interview Socket.IO namespace with JWT auth and drop-if-busy frame handling."""
+
+    @socketio.on("connect", namespace="/interview")
+    def on_connect(auth=None):
+        token = None
+        if isinstance(auth, dict):
+            token = auth.get("token")
+        if not token:
+            hdr = request.headers.get("Authorization", "")
+            if hdr.startswith("Bearer "):
+                token = hdr.split("Bearer ", 1)[1].strip()
+        if not token:
+            return False
+        try:
+            decoded = decode_token(token)
+            uid = str(decoded.get("sub") or "")
+            if not uid:
+                return False
+            _SID_USERS[request.sid] = uid
+            return True
+        except Exception:
+            return False
+
+    @socketio.on("disconnect", namespace="/interview")
+    def on_disconnect():
+        _SID_USERS.pop(request.sid, None)
+        with _BUSY_LOCK:
+            _SID_BUSY.discard(request.sid)
+
+    @socketio.on("frame", namespace="/interview")
+    def on_frame(data):
+        sid = request.sid
+        uid = _SID_USERS.get(sid)
+        if not uid or not isinstance(data, dict):
+            return
+
+        # Drop frame immediately if previous frame is still being processed (never queue)
+        with _BUSY_LOCK:
+            if sid in _SID_BUSY:
+                return
+            _SID_BUSY.add(sid)
+
+        try:
+            session_id = str(data.get("session_id") or "")
+            ts = float(data.get("ts") or 0.0)
+            raw_jpeg = data.get("jpeg")
+            if isinstance(raw_jpeg, (bytes, bytearray)):
+                jpeg_bytes = bytes(raw_jpeg)
+            elif isinstance(raw_jpeg, str):
+                b64 = raw_jpeg.split(",", 1)[1] if "," in raw_jpeg else raw_jpeg
+                jpeg_bytes = base64.b64decode(b64)
+            else:
+                return
+
+            pred = get_emotion_predictor(current_app.config.get("MODELS_DIR")).predict_frame_bytes(jpeg_bytes)
+            if pred.get("face") and session_id:
+                append_emotion_frame(session_id, uid, get_db(), ts=ts, label=pred["label"], probs=pred["probs"])
+
+            emit("emotion", {"ts": ts, "label": pred["label"], "probs": pred["probs"], "face": pred["face"]})
+        except Exception:
+            pass
+        finally:
+            with _BUSY_LOCK:
+                _SID_BUSY.discard(sid)

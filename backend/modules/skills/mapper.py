@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 from pathlib import Path
 from typing import Any
+
+os.environ.setdefault("USE_TF", "0")
 
 import faiss
 import numpy as np
