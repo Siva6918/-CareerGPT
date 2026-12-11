@@ -51,7 +51,7 @@ const SECTIONS = [
   { id: "achievements", label: "Achievements" },
 ];
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { API_BASE } from "../api/client";
 
 function assetUrl(url) {
   if (!url) return "";

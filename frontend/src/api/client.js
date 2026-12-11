@@ -30,8 +30,14 @@ export function setToken(token) {
   }
 }
 
+const rawApiUrl = (import.meta.env.VITE_API_URL ?? "").trim();
+export const API_BASE =
+  rawApiUrl === "/"
+    ? ""
+    : rawApiUrl || (import.meta.env.DEV ? "http://localhost:5000" : "");
+
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000",
+  baseURL: API_BASE,
   timeout: 15000,
 });
 

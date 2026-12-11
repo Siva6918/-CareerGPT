@@ -42,7 +42,9 @@ import {
   interviewReducer,
 } from "../utils/interviewHelpers";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { API_BASE } from "../api/client";
+
+const API_URL = API_BASE;
 const MAX_ANSWER_SECONDS = 120;
 const SILENCE_STOP_MS = 3000;
 
