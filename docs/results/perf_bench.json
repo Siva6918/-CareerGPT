@@ -1,0 +1,80 @@
+{
+  "rss_boot_mb": 167.5,
+  "rss_all_models_mb": 338.6,
+  "rss_during_interview_mb": 429.0,
+  "warmup_s": 68.48,
+  "endpoints": [
+    {
+      "endpoint": "GET /api/health",
+      "cold_ms": 168.8,
+      "warm_p50_ms": 102.1,
+      "warm_p95_ms": 150.3
+    },
+    {
+      "endpoint": "GET /api/auth/me",
+      "cold_ms": 2.7,
+      "warm_p50_ms": 2.9,
+      "warm_p95_ms": 4.5
+    },
+    {
+      "endpoint": "GET /api/roles?q=software",
+      "cold_ms": 11.1,
+      "warm_p50_ms": 2.9,
+      "warm_p95_ms": 4.2
+    },
+    {
+      "endpoint": "GET /api/profile/full",
+      "cold_ms": 3.5,
+      "warm_p50_ms": 3.4,
+      "warm_p95_ms": 5.4
+    },
+    {
+      "endpoint": "POST /api/resume/analyze",
+      "cold_ms": 1181.3,
+      "warm_p50_ms": 2.8,
+      "warm_p95_ms": 185.9
+    },
+    {
+      "endpoint": "POST /api/jobs/recommend",
+      "cold_ms": 394.5,
+      "warm_p50_ms": 67.8,
+      "warm_p95_ms": 80.1
+    },
+    {
+      "endpoint": "POST /api/skillgap/analyze",
+      "cold_ms": 13.2,
+      "warm_p50_ms": 6.0,
+      "warm_p95_ms": 8.5
+    },
+    {
+      "endpoint": "GET /api/crs",
+      "cold_ms": 3.5,
+      "warm_p50_ms": 3.6,
+      "warm_p95_ms": 4.7
+    },
+    {
+      "endpoint": "POST /api/mentor/next",
+      "cold_ms": 6.9,
+      "warm_p50_ms": 4.7,
+      "warm_p95_ms": 5.9
+    },
+    {
+      "endpoint": "GET /api/mentor/weekly-plan",
+      "cold_ms": 4.0,
+      "warm_p50_ms": 4.1,
+      "warm_p95_ms": 5.1
+    },
+    {
+      "endpoint": "GET /api/mentor/log",
+      "cold_ms": 3.3,
+      "warm_p50_ms": 2.9,
+      "warm_p95_ms": 4.9
+    }
+  ],
+  "interview": {
+    "start_ms": 4.6,
+    "transcribe_sample_ms": 3372.3,
+    "answer_ms": 207.9,
+    "finish_ms": 6.8
+  }
+}
