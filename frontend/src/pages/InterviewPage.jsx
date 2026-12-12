@@ -611,7 +611,7 @@ export default function InterviewPage() {
 
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-          <span><span className="font-mono text-xs">[{error.code}]</span> {error.message}</span>
+          <span>{error.message}</span>
           {mode !== "text_only" && (
             <button type="button" onClick={() => setMode("text_only")} className="rounded border border-danger/40 px-2.5 py-1 font-mono text-xs">
               Switch to Text only

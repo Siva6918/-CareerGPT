@@ -36,14 +36,14 @@ const PIPELINE_STEPS = [
 ];
 
 const BUILT_WITH = [
-  "React",
-  "Flask",
-  "MongoDB",
-  "TensorFlow",
-  "FAISS",
-  "Sentence-BERT",
-  "Gemini",
-  "O*NET",
+  "Resume ATS",
+  "Mock Interview",
+  "Live Captions",
+  "Skill Gap",
+  "Live Jobs",
+  "Readiness Score",
+  "AI Mentor",
+  "Portfolio",
 ];
 
 function parseVtt(vttText) {
