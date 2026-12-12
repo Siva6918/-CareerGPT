@@ -54,6 +54,7 @@ def init_db(app: Flask) -> None:
         _db["resumes"].create_index([("owner_id", ASCENDING), ("sha256", ASCENDING)])
         _db["resume_analyses"].create_index([("owner_id", ASCENDING), ("analysis_id", ASCENDING)])
         _db["saved_jobs"].create_index([("user_id", ASCENDING), ("job_id", ASCENDING)], unique=True)
+        _db["assistant_chats"].create_index([("user_id", ASCENDING)], unique=True)
     except Exception:
         # Keep app bootable even if DB is temporarily unreachable; /api/health reports status.
         pass

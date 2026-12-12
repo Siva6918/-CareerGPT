@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import apiClient from "../api/client";
+import AssistantChat from "./AssistantChat";
 import LogoMark from "./LogoMark";
 
 const NAV_ITEMS = [
@@ -137,6 +139,7 @@ export default function AppShell({ rippleEnabled, onToggleRipple }) {
           <Outlet />
         </main>
       </div>
+      <AssistantChat api={apiClient} />
     </div>
   );
 }
