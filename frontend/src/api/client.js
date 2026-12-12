@@ -70,13 +70,20 @@ export function extractApiError(error) {
   if (apiErr) {
     return {
       code: apiErr.code || "ERROR",
-      message: apiErr.message || "Request failed.",
+      message: apiErr.message || "Something went wrong. Please try again.",
       fields: apiErr.fields || {},
+    };
+  }
+  if (error?.code === "ECONNABORTED") {
+    return {
+      code: "TIMEOUT",
+      message: "The server took too long to respond. Please try again.",
+      fields: {},
     };
   }
   return {
     code: "NETWORK_ERROR",
-    message: error?.message || "Unable to reach server.",
+    message: "Unable to reach the server right now. Please try again.",
     fields: {},
   };
 }

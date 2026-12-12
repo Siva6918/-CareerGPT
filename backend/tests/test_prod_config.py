@@ -48,3 +48,21 @@ def test_health_includes_warmup_key():
     data = resp.get_json()
     assert "warmup" in data
     assert "db" in data
+
+
+def test_cors_allows_vercel_and_localhost_and_includes_headers_on_errors():
+    app = create_app({"TESTING": True, "DISABLE_WARMUP": "1"})
+
+    @app.get("/api/_boom_test")
+    def _boom():
+        raise RuntimeError("boom")
+
+    client = app.test_client()
+    r_ok = client.get("/api/_boom_test", headers={"Origin": "https://career-gpt-eleq.vercel.app"})
+    assert r_ok.status_code == 500
+    assert r_ok.headers.get("Access-Control-Allow-Origin") == "https://career-gpt-eleq.vercel.app"
+    assert r_ok.get_json()["error"]["code"] == "INTERNAL_ERROR"
+
+    r_bad = client.get("/api/_boom_test", headers={"Origin": "https://evil.example.com"})
+    assert r_bad.status_code == 500
+    assert r_bad.headers.get("Access-Control-Allow-Origin") is None
