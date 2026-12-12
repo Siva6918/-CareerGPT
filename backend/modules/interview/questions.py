@@ -16,6 +16,30 @@ class GeneratedQuestionSchema(BaseModel):
     difficulty: int = Field(ge=1, le=3)
     expected_points: list[str] = Field(min_length=3, max_length=5)
     follow_up_hint: str = Field(default="", max_length=300)
+    skill_tag: str = Field(default="", max_length=60)
+    reason: str = Field(default="", max_length=220)
+
+
+ROLE_TRACK_EMERGENCY_BANK: dict[str, list[dict[str, Any]]] = {
+    "fullstack": [
+        {"skill_tag": "React", "category": "web", "difficulty": 1, "question": "In React, how does state lifting or Context help share data between sibling components?", "expected_points": ["State lives in closest common parent or Context", "Props pass data down and callbacks up", "Avoids prop drilling and stale state"]},
+        {"skill_tag": "Node.js", "category": "web", "difficulty": 2, "question": "How does Express middleware handle JWT authentication and pass errors cleanly in a Node.js API?", "expected_points": ["Verify Bearer token before route handler", "Attach user identity to request object", "Forward errors to centralized error middleware"]},
+        {"skill_tag": "MongoDB", "category": "dbms", "difficulty": 2, "question": "When designing a MongoDB schema for users and resumes, when would you embed versus reference documents?", "expected_points": ["Embed small bounded data read together", "Reference large or independently queried collections", "Consider 16 MB doc limit and index patterns"]},
+        {"skill_tag": "Docker", "category": "devops", "difficulty": 2, "question": "How would you approach containerizing a React and Flask full-stack app so it runs consistently in production?", "expected_points": ["Separate or multi-stage Dockerfiles for build and runtime", "Externalize secrets via environment variables", "Use healthchecks and non-root container user"]},
+    ],
+    "data_analyst": [
+        {"skill_tag": "SQL", "category": "dbms", "difficulty": 1, "question": "How do GROUP BY and HAVING differ in SQL when summarizing sales or placement records?", "expected_points": ["WHERE filters rows before grouping", "GROUP BY aggregates rows into buckets", "HAVING filters aggregated groups"]},
+        {"skill_tag": "Python", "category": "python", "difficulty": 1, "question": "How do you handle missing values and duplicate rows in a pandas DataFrame before plotting KPIs?", "expected_points": ["Inspect nulls with isna().sum()", "Drop or impute based on column distribution", "Use drop_duplicates on key columns"]},
+        {"skill_tag": "Data Visualization", "category": "analytics", "difficulty": 2, "question": "How would you choose between a bar chart, line chart, and box plot when presenting cohort metrics?", "expected_points": ["Line chart for trends over time", "Bar chart for categorical comparisons", "Box plot for spread and outliers"]},
+        {"skill_tag": "Power BI / Tableau", "category": "analytics", "difficulty": 2, "question": "How would you approach building a dashboard from raw CSV exports when stakeholders need weekly filters?", "expected_points": ["Clean and normalize types first", "Define clear KPIs and date grain", "Add slicers and validate totals against source"]},
+    ],
+    "java_backend": [
+        {"skill_tag": "Java", "category": "oop", "difficulty": 1, "question": "How do HashMap and ConcurrentHashMap differ in Java when multiple threads access shared cache data?", "expected_points": ["HashMap is not thread-safe", "ConcurrentHashMap uses fine-grained synchronization/CAS", "Avoids full-map lock contention"]},
+        {"skill_tag": "Spring Boot", "category": "web", "difficulty": 2, "question": "How does dependency injection in Spring Boot make REST controller and service testing easier?", "expected_points": ["Constructor injection decouples components", "Allows mocking repositories in unit tests", "Spring IoC manages bean lifecycle"]},
+        {"skill_tag": "SQL", "category": "dbms", "difficulty": 2, "question": "How would you diagnose and fix an N+1 query problem in a Java ORM like Hibernate or JPA?", "expected_points": ["Identify repeated queries per parent row in logs", "Use JOIN FETCH or entity graphs", "Paginate or project only required columns"]},
+        {"skill_tag": "Docker", "category": "devops", "difficulty": 2, "question": "How would you approach adding health checks and graceful shutdown to a Spring Boot microservice?", "expected_points": ["Expose /actuator/health readiness probe", "Configure graceful shutdown timeout", "Drain in-flight HTTP requests before exit"]},
+    ],
+}
 
 
 # Hand-written emergency bank (5 per category) used ONLY when all LLM providers fail
@@ -72,6 +96,65 @@ EMERGENCY_BANK: dict[str, list[dict[str, Any]]] = {
 }
 
 
+def _role_emergency_key(role_title: str) -> str | None:
+    low = (role_title or "").lower()
+    if any(k in low for k in ("data analyst", "analytics", "business intelligence")):
+        return "data_analyst"
+    if any(k in low for k in ("java", "spring", "backend")):
+        return "java_backend"
+    if any(k in low for k in ("full stack", "fullstack", "mern", "mean", "web", "software", "frontend")):
+        return "fullstack"
+    return None
+
+
+def build_session_plan(
+    role_title: str,
+    role_core_skills: list[str],
+    student_skills: list[str],
+    missing_skills: list[str],
+    weak_topics: list[str],
+    num_questions: int = 5,
+    interview_type: str = "mixed",
+) -> list[dict[str, Any]]:
+    """Build a structured, role-aware question plan (5 slots by default)."""
+    student_low = {s.lower(): s for s in student_skills}
+    matched_core = [s for s in role_core_skills if s.lower() in student_low]
+    if not matched_core:
+        matched_core = list(student_skills[:3]) or list(role_core_skills[:3]) or [role_title]
+    gap_pool = list(missing_skills) or [s for s in role_core_skills if s.lower() not in student_low]
+    gap_skill = gap_pool[0] if gap_pool else (role_core_skills[0] if role_core_skills else role_title)
+    proj_skill = matched_core[0] if matched_core else (student_skills[0] if student_skills else role_title)
+
+    if interview_type == "hr":
+        slots = [
+            {"slot": "intro", "category": "hr", "skill_tag": role_title, "reason": f"Opening motivation tied to your target role ({role_title})."},
+            {"slot": "project", "category": "hr", "skill_tag": proj_skill, "reason": f"Behavioral/project reflection based on {proj_skill} from your resume."},
+            {"slot": "gap_approach", "category": "hr", "skill_tag": gap_skill, "reason": f"Learning approach for {gap_skill}, a core skill gap."},
+        ]
+    elif interview_type == "technical":
+        slots = [
+            {"slot": "core_1", "category": "technical", "skill_tag": matched_core[0], "reason": f"Tests core {role_title} skill ({matched_core[0]}) listed on your resume."},
+            {"slot": "core_2", "category": "technical", "skill_tag": matched_core[1] if len(matched_core) > 1 else matched_core[0], "reason": f"Tests second core {role_title} skill from your profile."},
+            {"slot": "gap_probe", "category": "technical", "skill_tag": gap_skill, "reason": f"Probes how you would approach {gap_skill}, a missing core skill."},
+            {"slot": "weak_or_core", "category": "technical", "skill_tag": weak_topics[0] if weak_topics else (matched_core[2] if len(matched_core) > 2 else matched_core[0]), "reason": f"Targets {'a weak topic from earlier interviews' if weak_topics else f'applied {role_title} fundamentals'}."},
+            {"slot": "project_tech", "category": "technical", "skill_tag": proj_skill, "reason": f"Deep-dive into your project experience with {proj_skill}."},
+        ]
+    else:
+        slots = [
+            {"slot": "intro", "category": "hr", "skill_tag": role_title, "reason": f"Short introduction & motivation for {role_title}."},
+            {"slot": "core_1", "category": "technical", "skill_tag": matched_core[0], "reason": f"Asked because your target is {role_title} and {matched_core[0]} is on your resume."},
+            {"slot": "core_2", "category": "technical", "skill_tag": matched_core[1] if len(matched_core) > 1 else matched_core[0], "reason": f"Covers core {role_title} skill ({matched_core[1] if len(matched_core) > 1 else matched_core[0]})."},
+            {"slot": "gap_probe", "category": "technical", "skill_tag": gap_skill, "reason": f"Asked because your target is {role_title} and {gap_skill} is a core skill gap."},
+            {"slot": "project", "category": "hr", "skill_tag": proj_skill, "reason": f"Project/behavioral question grounded in {proj_skill} from your resume."},
+        ]
+
+    while len(slots) < num_questions:
+        idx = len(slots) % len(matched_core)
+        sk = matched_core[idx]
+        slots.append({"slot": f"extra_{len(slots)+1}", "category": "technical", "skill_tag": sk, "reason": f"Additional {role_title} question on {sk}."})
+    return slots[:num_questions]
+
+
 def generate_interview_question(
     role_title: str,
     student_skills: list[str],
@@ -81,29 +164,49 @@ def generate_interview_question(
     asked_questions: list[str],
     focus_area: str | None = None,
     user_id: str = "global",
+    weak_topics: list[str] | None = None,
+    plan_slot: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], str, dict[str, Any]]:
     """Return (question_dict, question_source='llm'|'emergency', llm_meta)."""
+    slot_info = plan_slot or {}
+    slot_name = str(slot_info.get("slot") or "")
+    slot_skill = str(slot_info.get("skill_tag") or focus_area or "").strip()
+    slot_reason = str(slot_info.get("reason") or f"Tailored to your target role ({role_title}).").strip()
+
     type_hint = {
         "technical": "Ask a technical conceptual, debugging, or fresher-level design question.",
         "hr": "Ask a behavioral or HR question (encourage STAR structure where relevant).",
-        "mixed": "Alternate between technical and behavioral/HR questions based on what has already been asked.",
+        "mixed": "Alternate between technical and behavioral/HR questions based on the plan slot.",
     }.get(interview_type, "Ask a technical or behavioral interview question.")
 
-    focus_clause = f" Focus specifically on: {focus_area}." if focus_area else ""
-    asked_block = "\n".join(f"- {q}" for q in asked_questions[-10:]) or "None yet."
+    slot_instruction = ""
+    if slot_name == "intro":
+        slot_instruction = f"This is the opening introduction question tied directly to the target role ({role_title})."
+    elif slot_name == "gap_probe" and slot_skill:
+        slot_instruction = f"Probe the missing core skill '{slot_skill}' using 'how would you approach...' framing."
+    elif slot_name == "project" and slot_skill:
+        slot_instruction = f"Ask a project/behavioral question grounded in '{slot_skill}' from the student's resume."
+    elif slot_skill:
+        slot_instruction = f"Focus specifically on the skill '{slot_skill}'."
+    elif focus_area:
+        slot_instruction = f"Focus specifically on: {focus_area}."
+
+    asked_block = "\n".join(f"- {q}" for q in asked_questions[-12:]) or "None yet."
+    weak_line = ", ".join((weak_topics or [])[:4]) or "None recorded"
 
     system = (
-        "You are an experienced technical and HR interviewer mentoring a final-year CSE student. "
+        "You are an experienced technical and HR interviewer mentoring a fresher/intern candidate. "
         "Generate ONE spoken interview question answerable in 1 to 2 minutes (never ask them to write code)."
     )
     prompt = (
-        f"Target role: {role_title}\n"
-        f"Student skills: {', '.join(student_skills[:12]) or 'General CSE fundamentals'}\n"
-        f"Top skill gaps: {', '.join(missing_skills[:3]) or 'None specified'}\n"
-        f"Interview type: {interview_type}. {type_hint}{focus_clause}\n"
+        f"Target role: {role_title} (level: fresher/intern)\n"
+        f"Student resume skills: {', '.join(student_skills[:12]) or 'General fundamentals'}\n"
+        f"Missing core skills (Skill Gap): {', '.join(missing_skills[:4]) or 'None specified'}\n"
+        f"Weak topics from prior interviews: {weak_line}\n"
+        f"Interview type: {interview_type}. {type_hint} {slot_instruction}\n"
         f"Difficulty level: {difficulty} (1=foundational, 2=intermediate, 3=challenging).\n"
         f"Already asked questions (do NOT repeat):\n{asked_block}\n"
-        "Return JSON with question, category, difficulty, expected_points (3 to 5 concise key points), and follow_up_hint."
+        "Return JSON with question, category, difficulty, expected_points (3 to 5 concise key points), follow_up_hint, skill_tag, and reason."
     )
 
     parsed, meta = generate_json(prompt, GeneratedQuestionSchema, temperature=0.7, system=system, user_id=user_id)
@@ -116,21 +219,65 @@ def generate_interview_question(
                 "difficulty": int(parsed.difficulty),
                 "expected_points": [p.strip() for p in parsed.expected_points if p.strip()],
                 "follow_up_hint": parsed.follow_up_hint.strip(),
+                "skill_tag": (parsed.skill_tag.strip() or slot_skill or role_title),
+                "reason": (parsed.reason.strip() or slot_reason),
             },
             "llm",
             meta,
         )
 
-    # Emergency hand-written fallback bank
+    # Role-aware emergency hand-written fallback bank (last resort only)
     asked_set = {q.strip().lower() for q in asked_questions}
-    if interview_type == "hr":
+    role_key = _role_emergency_key(role_title)
+    if slot_name == "intro":
+        chosen = {
+            "question": f"Tell me briefly about your background and what motivates you to pursue a {role_title} role.",
+            "difficulty": 1,
+            "expected_points": ["Relevant projects or coursework", f"Core strengths aligned with {role_title}", "Clear career motivation"],
+            "skill_tag": role_title,
+            "category": "hr",
+        }
+        return (
+            {
+                "id": f"q_{uuid.uuid4().hex[:10]}",
+                "text": chosen["question"],
+                "category": "hr",
+                "difficulty": 1,
+                "expected_points": chosen["expected_points"],
+                "follow_up_hint": "",
+                "skill_tag": role_title,
+                "reason": slot_reason,
+            },
+            "emergency",
+            meta,
+        )
+
+    if interview_type != "hr" and role_key in ROLE_TRACK_EMERGENCY_BANK and slot_info.get("category") != "hr":
+        r_pool = [q for q in ROLE_TRACK_EMERGENCY_BANK[role_key] if q["question"].lower() not in asked_set]
+        if r_pool:
+            chosen = min(r_pool, key=lambda item: abs(item["difficulty"] - difficulty))
+            return (
+                {
+                    "id": f"q_{uuid.uuid4().hex[:10]}",
+                    "text": chosen["question"],
+                    "category": chosen["category"],
+                    "difficulty": chosen["difficulty"],
+                    "expected_points": list(chosen["expected_points"]),
+                    "follow_up_hint": "",
+                    "skill_tag": chosen["skill_tag"],
+                    "reason": f"Practice question for {role_title} ({chosen['skill_tag']}).",
+                },
+                "emergency",
+                meta,
+            )
+
+    if interview_type == "hr" or slot_info.get("category") == "hr":
         cats = ["hr"]
     elif interview_type == "technical":
         cats = ["web", "dsa", "dbms", "os", "networks", "oop"]
     else:
         cats = ["web", "hr", "dsa", "dbms", "oop", "networks", "os"]
 
-    # Pick category by rotation, preferring matching difficulty and unasked questions
     cat = cats[len(asked_questions) % len(cats)]
     pool = EMERGENCY_BANK.get(cat, EMERGENCY_BANK["web"])
     candidates = [q for q in pool if q["question"].lower() not in asked_set]
@@ -153,6 +300,8 @@ def generate_interview_question(
             "difficulty": chosen["difficulty"],
             "expected_points": list(chosen["expected_points"]),
             "follow_up_hint": "",
+            "skill_tag": slot_skill or cat.upper(),
+            "reason": slot_reason,
         },
         "emergency",
         meta,

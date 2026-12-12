@@ -378,3 +378,68 @@ def test_socketio_auth_and_no_frame_persistence(ctx):
     received = sio_auth.get_received(namespace="/interview")
     assert any(ev["name"] == "emotion" for ev in received)
     sio_auth.disconnect(namespace="/interview")
+
+
+def test_step7_wav_sample_rate_hallucination_expression_summary_and_plan(ctx, monkeypatch):
+    import io
+    import wave
+
+    app, client, fake_db = ctx
+    headers = _register_user(client, "step7@example.edu", consent=True)
+
+    # 1. Non-16kHz WAV rejected with INVALID_SAMPLE_RATE
+    bio = io.BytesIO()
+    with wave.open(bio, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(48000)
+        wf.writeframes(b"\x00\x00" * 1600)
+    with pytest.raises(STTError) as exc:
+        transcribe_audio_bytes(bio.getvalue(), "bad_48k.wav")
+    assert exc.value.code == "INVALID_SAMPLE_RATE"
+
+    # 2. Hallucination filter drops "Thank you." on near-silent low-prob segment
+    from modules.interview.stt import _is_hallucination_segment
+
+    assert _is_hallucination_segment("Thank you.", no_speech_prob=0.7, avg_logprob=-1.0, audio_rms=0.001) is True
+    assert _is_hallucination_segment("React uses virtual DOM.", no_speech_prob=0.1, avg_logprob=-0.2, audio_rms=0.05) is False
+
+    # 3. Role-aware question plan + skill_tag + reason + expression_summary_text in report
+    with patch("modules.interview.questions.generate_json", return_value=(None, {"fallback_reason": "rate_limit"})), \
+         patch("modules.interview.judge.generate_json", return_value=(None, {"fallback_reason": "rate_limit"})):
+        st = client.post(
+            "/api/interview/start",
+            headers=headers,
+            json={"track": "full_stack_developer", "mode": "text_only", "type": "mixed", "num_questions": 3},
+        ).get_json()
+        assert st["question_source"] == "emergency"
+        assert st["question"]["skill_tag"]
+        assert st["question"]["reason"]
+
+        ans = client.post(
+            "/api/interview/answer",
+            headers=headers,
+            json={
+                "session_id": st["session_id"],
+                "question_id": st["question"]["id"],
+                "transcript": "I built React and Node.js applications during my final year project.",
+            },
+        ).get_json()
+        assert ans["next_question"]["skill_tag"]
+        assert ans["next_question"]["reason"]
+
+        # Seed emotion frames in memory (never written to disk)
+        from modules.interview.service import append_emotion_frame
+
+        for idx in range(12):
+            lbl = "fear" if idx < 6 else "neutral"
+            probs = {"fear": 0.7, "neutral": 0.3} if idx < 6 else {"neutral": 0.8, "happy": 0.2}
+            append_emotion_frame(st["session_id"], fake_db["users"].find_one({"email": "step7@example.edu"})["id"], fake_db, ts=float(idx), label=lbl, probs=probs)
+
+        fin = client.post("/api/interview/finish", headers=headers, json={"session_id": st["session_id"]}).get_json()
+        rep = client.get(f"/api/interview/report/{fin['report_id']}", headers=h if False else headers).get_json()
+        assert "expression_summary_text" in rep
+        est = rep["expression_summary_text"]
+        assert est["advisory_note"]
+        assert len(est["overall_shares"]) >= 1
+        assert len(est["per_question"]) >= 1

@@ -150,6 +150,7 @@ test.describe.serial("CareerGPT End-to-End Integration", () => {
 
     await page.getByRole("button", { name: /start mock interview/i }).click();
     await expect(page.getByText(/Question 1/i)).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("live-expression-chip")).toBeVisible();
     await page.screenshot({ path: path.join(SHOTS_DIR, "07_interview_active.png") });
 
     const spokenCount = await page.evaluate(() => (window.__spokenTexts || []).length);

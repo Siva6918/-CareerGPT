@@ -9,9 +9,28 @@ from typing import Any
 
 from modules.interview.composure import session_composure
 from modules.interview.judge import score_answer
-from modules.interview.questions import generate_follow_up_question, generate_interview_question
+from modules.interview.questions import (
+    build_session_plan,
+    generate_follow_up_question,
+    generate_interview_question,
+)
 from modules.resume.tracks import get_track_requirements
 from modules.skills.mapper import get_display_name
+
+FRIENDLY_EXPRESSION_LABELS: dict[str, str] = {
+    "happy": "Positive",
+    "neutral": "Calm",
+    "surprise": "Surprised",
+    "sad": "Low",
+    "fear": "Nervous",
+    "angry": "Tense",
+    "disgust": "Uncomfortable",
+}
+
+EXPRESSION_ADVISORY_NOTE = (
+    "Estimated by a model trained on a public dataset; accuracy is about 68% overall "
+    "and lower for nervous faces. It is advisory only."
+)
 
 SESSION_TIMEOUT_MINUTES = 60
 MAX_STORED_SESSIONS = 20
@@ -61,11 +80,33 @@ def _resolve_role_title(target: str | None, profile: dict[str, Any] | None, db: 
     return str((profile or {}).get("target_role_title") or "Software Developer")
 
 
-def _gather_student_context(user_id: str, db: Any) -> tuple[list[str], list[str]]:
+def _gather_student_context(
+    user_id: str,
+    db: Any,
+    role_title: str = "",
+    models_dir: str | None = None,
+) -> dict[str, Any]:
     skills: list[str] = []
     missing: list[str] = []
+    weak_topics: list[str] = []
+    prior_asked: list[str] = []
+    role_core_skills: list[str] = []
+
+    tracks = get_track_requirements(models_dir)
+    low_role = (role_title or "").lower()
+    for tdata in tracks.values():
+        if (tdata.get("track") or "").lower() == low_role:
+            role_core_skills = [s.get("display_name") or s.get("name") for s in tdata.get("skills", [])[:10] if s.get("name")]
+            break
+
     if db is None:
-        return skills, missing
+        return {
+            "skills": skills,
+            "missing": missing,
+            "weak_topics": weak_topics,
+            "prior_asked": prior_asked,
+            "role_core_skills": role_core_skills,
+        }
 
     resumes = list(db["resumes"].find({"owner_id": user_id}))
     if resumes:
@@ -83,9 +124,38 @@ def _gather_student_context(user_id: str, db: Any) -> tuple[list[str], list[str]
     sg = list(db["skillgap_analyses"].find({"owner_id": user_id}))
     if sg:
         sg.sort(key=lambda a: str(a.get("created_at") or ""), reverse=True)
-        missing = [m.get("display_name") or m.get("name") for m in sg[0].get("missing_skills", [])[:3]]
+        core_missing = [
+            m.get("display_name") or m.get("name")
+            for m in sg[0].get("missing_skills", [])
+            if str(m.get("tier") or "CORE").upper() == "CORE"
+        ]
+        missing = (core_missing or [m.get("display_name") or m.get("name") for m in sg[0].get("missing_skills", [])])[:5]
 
-    return skills[:15], missing
+    reps = list(db["interview_reports"].find({"owner_id": user_id}))
+    reps.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    for rep in reps[:3]:
+        for pq in rep.get("per_question") or []:
+            for mp in pq.get("missing_points") or []:
+                if mp and mp not in weak_topics:
+                    weak_topics.append(str(mp))
+            if len(weak_topics) >= 5:
+                break
+
+    past_sess = list(db["interview_sessions"].find({"owner_id": user_id}))
+    past_sess.sort(key=lambda s: str(s.get("created_at") or ""), reverse=True)
+    for ps in past_sess[:3]:
+        for q in ps.get("questions") or []:
+            qt = str(q.get("text") or "").strip()
+            if qt and qt not in prior_asked:
+                prior_asked.append(qt)
+
+    return {
+        "skills": skills[:15],
+        "missing": missing,
+        "weak_topics": weak_topics[:5],
+        "prior_asked": prior_asked[:15],
+        "role_core_skills": role_core_skills,
+    }
 
 
 def _public_question(q: dict[str, Any]) -> dict[str, Any]:
@@ -95,6 +165,8 @@ def _public_question(q: dict[str, Any]) -> dict[str, Any]:
         "category": q["category"],
         "difficulty": q["difficulty"],
         "follow_up_of": q.get("follow_up_of"),
+        "skill_tag": q.get("skill_tag", ""),
+        "reason": q.get("reason", ""),
     }
 
 
@@ -134,17 +206,34 @@ def start_interview(
                 )
 
     role_title = _resolve_role_title(target, profile, db, models_dir)
-    student_skills, missing_skills = _gather_student_context(user_id, db)
+    ctx = _gather_student_context(user_id, db, role_title=role_title, models_dir=models_dir)
+    student_skills = ctx["skills"]
+    missing_skills = ctx["missing"]
+    weak_topics = ctx["weak_topics"]
+    prior_asked = ctx["prior_asked"]
+    role_core_skills = ctx["role_core_skills"]
 
-    q1, q_src, _ = generate_interview_question(
+    plan = build_session_plan(
+        role_title=role_title,
+        role_core_skills=role_core_skills,
+        student_skills=student_skills,
+        missing_skills=missing_skills,
+        weak_topics=weak_topics,
+        num_questions=num_questions,
+        interview_type=interview_type,
+    )
+
+    q1, q_src, q_meta = generate_interview_question(
         role_title=role_title,
         student_skills=student_skills,
         missing_skills=missing_skills,
         interview_type=interview_type,
         difficulty=difficulty_start,
-        asked_questions=[],
+        asked_questions=prior_asked,
         focus_area=focus_area,
         user_id=user_id,
+        weak_topics=weak_topics,
+        plan_slot=plan[0] if plan else None,
     )
 
     session_id = f"int_{uuid.uuid4().hex[:12]}"
@@ -161,7 +250,11 @@ def start_interview(
         "focus_area": focus_area,
         "student_skills": student_skills,
         "missing_skills": missing_skills,
+        "weak_topics": weak_topics,
+        "prior_asked": prior_asked,
+        "plan": plan,
         "question_source": q_src,
+        "question_source_reason": q_meta.get("fallback_reason") if q_src == "emergency" else None,
         "questions": [q1],
         "answers": [],
         "emotion_frames": [],
@@ -178,6 +271,7 @@ def start_interview(
         "consent_ok": consent_ok,
         "mode": mode,
         "question_source": q_src,
+        "question_source_reason": session_doc["question_source_reason"],
     }
 
 
@@ -213,9 +307,12 @@ def submit_answer(
         raise InterviewError("ALREADY_ANSWERED", "This question has already been answered.", 400)
 
     prefetch_future = None
-    will_need_base_next = (
-        sum(1 for a in answers if not a.get("follow_up_of")) + (0 if target_q.get("follow_up_of") else 1)
-    ) < int(sess.get("num_questions", 5))
+    base_done_after = sum(1 for a in answers if not a.get("follow_up_of")) + (0 if target_q.get("follow_up_of") else 1)
+    will_need_base_next = base_done_after < int(sess.get("num_questions", 5))
+    plan = list(sess.get("plan") or [])
+    next_slot = plan[base_done_after] if base_done_after < len(plan) else None
+    all_asked = list(sess.get("prior_asked") or []) + [q["text"] for q in questions]
+
     if not skipped and will_need_base_next:
         from concurrent.futures import ThreadPoolExecutor
 
@@ -227,9 +324,11 @@ def submit_answer(
             missing_skills=sess.get("missing_skills", []),
             interview_type=sess.get("interview_type", "mixed"),
             difficulty=int(sess.get("current_difficulty", 1)),
-            asked_questions=[q["text"] for q in questions],
+            asked_questions=all_asked,
             focus_area=sess.get("focus_area"),
             user_id=user_id,
+            weak_topics=sess.get("weak_topics", []),
+            plan_slot=next_slot,
         )
         _pool.shutdown(wait=False)
 
@@ -258,6 +357,8 @@ def submit_answer(
         "question_id": question_id,
         "question": target_q["text"],
         "category": target_q["category"],
+        "skill_tag": target_q.get("skill_tag", ""),
+        "reason": target_q.get("reason", ""),
         "difficulty": target_q["difficulty"],
         "follow_up_of": target_q.get("follow_up_of"),
         "skipped": bool(skipped),
@@ -316,7 +417,7 @@ def submit_answer(
         if prefetch_future is not None:
             nq, nq_src, _ = prefetch_future.result()
         else:
-            asked_texts = [q["text"] for q in questions]
+            asked_texts = list(sess.get("prior_asked") or []) + [q["text"] for q in questions]
             nq, nq_src, _ = generate_interview_question(
                 role_title=sess.get("role_title", "Software Developer"),
                 student_skills=sess.get("student_skills", []),
@@ -326,6 +427,8 @@ def submit_answer(
                 asked_questions=asked_texts,
                 focus_area=sess.get("focus_area"),
                 user_id=user_id,
+                weak_topics=sess.get("weak_topics", []),
+                plan_slot=next_slot,
             )
         questions.append(nq)
         next_q_pub = _public_question(nq)
@@ -401,6 +504,50 @@ def finish_interview(user_id: str, db: Any, session_id: str) -> dict[str, Any]:
     composure = comp_res["composure"]
     emotion_summary = comp_res["emotion_summary"]
 
+    overall_shares = sorted(
+        [
+            {
+                "raw": lbl,
+                "friendly": FRIENDLY_EXPRESSION_LABELS.get(lbl, lbl.title()),
+                "pct": round(float(pct), 1),
+            }
+            for lbl, pct in emotion_summary.items()
+            if float(pct) > 0
+        ],
+        key=lambda x: x["pct"],
+        reverse=True,
+    )
+    per_q_lines: list[str] = []
+    if raw_frames and answers:
+        n_q = len(answers)
+        chunk = max(1, len(raw_frames) // n_q)
+        for idx in range(n_q):
+            seg = raw_frames[idx * chunk : (idx + 1) * chunk if idx < n_q - 1 else len(raw_frames)]
+            if not seg:
+                continue
+            mid = max(1, len(seg) // 2)
+            first_lbl = max(
+                {f.get("label", "neutral") for f in seg[:mid]},
+                key=lambda k: sum(1 for f in seg[:mid] if f.get("label") == k),
+            )
+            second_lbl = max(
+                {f.get("label", "neutral") for f in seg[mid:]},
+                key=lambda k: sum(1 for f in seg[mid:] if f.get("label") == k),
+            ) if seg[mid:] else first_lbl
+            f1 = FRIENDLY_EXPRESSION_LABELS.get(first_lbl, "Calm")
+            f2 = FRIENDLY_EXPRESSION_LABELS.get(second_lbl, "Calm")
+            if f1 == f2:
+                per_q_lines.append(f"Q{idx + 1}: Mostly {f1} throughout")
+            else:
+                per_q_lines.append(f"Q{idx + 1}: {f1} at the start, {f2.lower()} in the second half")
+
+    expression_summary_text = {
+        "overall_shares": overall_shares,
+        "per_question": per_q_lines,
+        "composure_score": composure,
+        "advisory_note": EXPRESSION_ADVISORY_NOTE,
+    }
+
     report_id = f"rep_{uuid.uuid4().hex[:12]}"
     now = _now_iso()
     report_doc = {
@@ -410,11 +557,13 @@ def finish_interview(user_id: str, db: Any, session_id: str) -> dict[str, Any]:
         "role_title": sess.get("role_title"),
         "interview_type": sess.get("interview_type"),
         "mode": sess.get("mode"),
+        "question_source": sess.get("question_source", "llm"),
         "answer_quality": answer_quality,
         "estimated": estimated,
         "dimension_means": dim_means,
         "composure": composure,
         "emotion_summary": emotion_summary,
+        "expression_summary_text": expression_summary_text,
         "emotion_timeline": [{"ts": f["ts"], "label": f["label"], "probs": f["probs"]} for f in raw_frames],
         "per_question": answers,
         "created_at": now,
