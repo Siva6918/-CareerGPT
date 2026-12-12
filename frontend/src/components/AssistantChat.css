@@ -1,24 +1,30 @@
-/* Bottom-left assistant positioned clear of sidebar buttons on desktop (lg: 256px sidebar) and below mobile drawer (z-50). */
+/* Bottom-right assistant with high-contrast cyan/blue glow, clear of all sidebar buttons. */
 .ac-fab {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: 35;
-  width: 50px;
-  height: 50px;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  border: 1px solid rgba(34, 197, 255, 0.4);
+  border: 2px solid #93e5ff;
   cursor: pointer;
-  font-size: 20px;
+  font-size: 22px;
   color: #050b1f;
-  background: linear-gradient(90deg, #2563eb, #22d3ee);
-  box-shadow: 0 8px 24px rgba(5, 11, 31, 0.55);
+  background: linear-gradient(135deg, #22c5ff, #3b82f6);
+  box-shadow: 0 0 22px rgba(34, 197, 255, 0.55), 0 8px 24px rgba(0, 0, 0, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ac-fab:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 28px rgba(34, 197, 255, 0.75), 0 10px 28px rgba(0, 0, 0, 0.65);
 }
 
 .ac-panel {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  right: 20px;
+  bottom: 20px;
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -26,18 +32,10 @@
   height: min(540px, calc(100dvh - 32px));
   background: #0b1540;
   color: #e6ecff;
-  border: 1px solid #243a7a;
+  border: 1px solid rgba(34, 197, 255, 0.45);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 18px 40px rgba(5, 11, 31, 0.75);
-}
-
-@media (min-width: 1024px) {
-  .ac-fab,
-  .ac-panel {
-    left: 272px;
-    bottom: 20px;
-  }
+  box-shadow: 0 0 28px rgba(34, 197, 255, 0.2), 0 18px 40px rgba(0, 0, 0, 0.75);
 }
 
 .ac-panel header {
