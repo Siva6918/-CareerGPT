@@ -6,7 +6,7 @@ from typing import Any
 
 from flask import Flask, jsonify
 from pydantic import ValidationError
-from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 
 def api_error(
@@ -61,3 +61,9 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(405)
     def handle_method_not_allowed(_exc):
         return api_error("METHOD_NOT_ALLOWED", "Method not allowed.", status=405)
+
+    @app.errorhandler(Exception)
+    def handle_unexpected_error(exc: Exception):
+        if isinstance(exc, HTTPException):
+            return api_error("HTTP_ERROR", exc.description or "Request failed.", status=exc.code or 500)
+        return api_error("INTERNAL_ERROR", "Something went wrong. Please try again.", status=500)

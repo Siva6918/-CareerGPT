@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import threading
 
-from flask import Flask
+from flask import Flask, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Config, validate_production_env
@@ -80,27 +80,52 @@ def create_app(config_overrides: dict | None = None) -> Flask:
 
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)  # type: ignore[method-assign]
 
+    raw_origins = str(app.config.get("CORS_ORIGIN") or "")
+    allowed_origins: list[str] = []
+    for item in [
+        *[o.strip().rstrip("/") for o in raw_origins.split(",") if o.strip()],
+        "https://career-gpt-eleq.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]:
+        if item != "*" and item not in allowed_origins:
+            allowed_origins.append(item)
+
     cors.init_app(
         app,
-        resources={r"/api/*": {"origins": app.config.get("CORS_ORIGIN", "*")}},
+        resources={r"/api/*": {"origins": allowed_origins}},
         supports_credentials=True,
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
     jwt.init_app(app)
     configure_jwt_callbacks()
     init_db(app)
     socketio.init_app(
         app,
-        cors_allowed_origins=app.config.get("CORS_ORIGIN", "*"),
+        cors_allowed_origins=allowed_origins,
         async_mode="threading",
     )
 
+    @app.after_request
+    def _ensure_cors_on_all_responses(response):
+        origin = (request.headers.get("Origin") or "").rstrip("/")
+        if origin and origin in allowed_origins:
+            response.headers.setdefault("Access-Control-Allow-Origin", origin)
+            response.headers.setdefault("Access-Control-Allow-Credentials", "true")
+            response.headers.setdefault("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            response.headers.setdefault("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+            response.headers.add("Vary", "Origin")
+        return response
+
     register_error_handlers(app)
 
+    from modules.assistant.routes import assistant_bp
     from modules.auth.routes import auth_bp
     from modules.crs.routes import crs_bp
     from modules.health.routes import health_bp
     from modules.interview.routes import interview_bp, register_interview_socketio
-    from modules.jobs.routes import jobs_bp
+    from modules.jobs.routes import jobs_bp, live_jobs_bp
     from modules.mentor.routes import mentor_bp
     from modules.profile.routes import profile_bp
     from modules.resume.routes import resume_bp
@@ -108,11 +133,13 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     from modules.skillgap.routes import skillgap_bp
 
     app.register_blueprint(health_bp, url_prefix="/api")
+    app.register_blueprint(assistant_bp, url_prefix="/api/assistant")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(profile_bp, url_prefix="/api")
     app.register_blueprint(roles_bp, url_prefix="/api")
     app.register_blueprint(resume_bp, url_prefix="/api/resume")
     app.register_blueprint(jobs_bp, url_prefix="/api/jobs")
+    app.register_blueprint(live_jobs_bp, url_prefix="/api/live-jobs")
     app.register_blueprint(skillgap_bp, url_prefix="/api/skillgap")
     app.register_blueprint(interview_bp, url_prefix="/api/interview")
     app.register_blueprint(crs_bp, url_prefix="/api")
