@@ -18,7 +18,7 @@ export async function transcribeAudio(sessionId, questionId, blob, voskFallback 
   form.append("audio", blob, "answer.wav");
   const { data } = await apiClient.post("/api/interview/transcribe", form, {
     headers: { "Content-Type": "multipart/form-data" },
-    timeout: 30000,
+    timeout: 50000,
   });
   return data;
 }

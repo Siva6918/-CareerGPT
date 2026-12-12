@@ -31,6 +31,7 @@ from modules.interview.stt import (
     STTError,
     start_warmup,
     transcribe_audio_bytes,
+    transcribe_for_stt_lab,
 )
 
 interview_bp = Blueprint("interview", __name__)
@@ -120,6 +121,7 @@ def post_transcribe():
     if not session_id or not question_id:
         return api_error("VALIDATION_ERROR", "session_id and question_id are required.", status=400)
     db = get_db()
+    sess = None
     if db is not None:
         sess = db["interview_sessions"].find_one({"session_id": session_id, "owner_id": user_id})
         if not sess:
@@ -129,8 +131,56 @@ def post_transcribe():
         return api_error("VALIDATION_ERROR", "audio file is required.", status=400)
     raw = file.read()
     vosk_fallback = request.form.get("vosk_fallback", "").strip() or None
+
+    # Build short vocabulary biasing hint from role skills + current question
+    terms: list[str] = []
+    if sess:
+        for s in (sess.get("student_skills") or [])[:8]:
+            if s and s not in terms:
+                terms.append(str(s))
+        for s in (sess.get("missing_skills") or [])[:4]:
+            if s and s not in terms:
+                terms.append(str(s))
+        for q in sess.get("questions") or []:
+            if q.get("id") == question_id and q.get("skill_tag"):
+                tag = str(q["skill_tag"])
+                if tag not in terms:
+                    terms.insert(0, tag)
+    hotwords = ", ".join(terms[:12]) if terms else None
+    initial_prompt = f"Technical interview answer about {hotwords}." if hotwords else None
+
     try:
-        return jsonify(transcribe_audio_bytes(raw, file.filename or "answer.wav", vosk_fallback_text=vosk_fallback)), 200
+        return (
+            jsonify(
+                transcribe_audio_bytes(
+                    raw,
+                    file.filename or "answer.wav",
+                    vosk_fallback_text=vosk_fallback,
+                    initial_prompt=initial_prompt,
+                    hotwords=hotwords,
+                )
+            ),
+            200,
+        )
+    except STTError as exc:
+        return api_error(exc.code, exc.message, status=exc.status)
+
+
+@interview_bp.post("/dev/stt-lab")
+def post_dev_stt_lab():
+    import os
+
+    if os.getenv("ENABLE_DEV_TOOLS", "0").strip() != "1":
+        return api_error("NOT_FOUND", "Dev tools disabled.", status=404)
+    file = request.files.get("audio")
+    if file is None:
+        return api_error("VALIDATION_ERROR", "audio file is required.", status=400)
+    engines_raw = request.form.get("engines", "whisper:base.en,vosk")
+    engines = [e.strip() for e in engines_raw.split(",") if e.strip()][:6]
+    reference = request.form.get("reference_text", "").strip() or None
+    try:
+        results = transcribe_for_stt_lab(file.read(), engines, reference_text=reference)
+        return jsonify({"results": results}), 200
     except STTError as exc:
         return api_error(exc.code, exc.message, status=exc.status)
 

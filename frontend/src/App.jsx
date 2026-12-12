@@ -21,6 +21,7 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const PublicProfilePage = lazy(() => import("./pages/PublicProfilePage"));
 const ResumePage = lazy(() => import("./pages/ResumePage"));
 const SkillGapPage = lazy(() => import("./pages/SkillGapPage"));
+const SttLabPage = lazy(() => import("./pages/SttLabPage"));
 const StyleguidePage = lazy(() => import("./pages/StyleguidePage"));
 
 function PageFallback() {
@@ -55,6 +56,9 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/u/:username" element={<PublicProfilePage />} />
             {import.meta.env.DEV && <Route path="/dev/styleguide" element={<StyleguidePage />} />}
+            {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_TOOLS === "1") && (
+              <Route path="/dev/stt-lab" element={<SttLabPage />} />
+            )}
 
             <Route element={<ProtectedRoute requireOnboarding={false} />}>
               <Route path="/onboarding" element={<OnboardingPage />} />

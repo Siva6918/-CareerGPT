@@ -72,3 +72,25 @@ def get_health():
         ),
         200,
     )
+
+
+@health_bp.get("/health/stt-bench")
+def get_health_stt_bench():
+    if os.getenv("ENABLE_DEV_TOOLS", "0").strip() != "1":
+        from app.errors import api_error
+
+        return api_error("NOT_FOUND", "Dev tools disabled.", status=404)
+    import time
+    from modules.interview.stt import transcribe_for_stt_lab
+
+    fixture = _BACKEND_ROOT / "tests" / "fixtures" / "sample_speech.wav"
+    if not fixture.exists():
+        return jsonify({"error": "sample_speech.wav not found"}), 404
+    raw = fixture.read_bytes()
+    t0 = time.perf_counter()
+    res = transcribe_for_stt_lab(
+        raw,
+        ["whisper:base.en", "whisper:tiny.en", "vosk"],
+        reference_text="Python and React are used to build full stack web applications with REST APIs.",
+    )
+    return jsonify({"fixture_bytes": len(raw), "total_ms": round((time.perf_counter() - t0) * 1000.0, 1), "results": res}), 200

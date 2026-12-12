@@ -13,7 +13,21 @@ from pathlib import Path
 from typing import Any
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # 10 MB
-WHISPER_TIMEOUT_SEC = 20.0
+WHISPER_TIMEOUT_SEC = float(os.getenv("WHISPER_TIMEOUT_SEC", "45") or "45")
+
+_JUNK_HALLUCINATIONS = {
+    "thank you",
+    "thank you.",
+    "thanks for watching",
+    "thanks for watching.",
+    "thank you for watching",
+    "thank you for watching.",
+    "subscribe",
+    "you",
+    "bye",
+    "bye.",
+    "subtitles by",
+}
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 _WHISPER_LOCK = threading.Lock()
@@ -260,54 +274,138 @@ def _transcribe_wav_with_vosk(wav_path: str) -> str:
         return " ".join(parts).strip()
 
 
-def _run_whisper_sync(tmp_path: str) -> dict[str, Any]:
+def _is_hallucination_segment(text: str, no_speech_prob: float, avg_logprob: float, audio_rms: float) -> bool:
+    clean = " ".join((text or "").lower().strip().split())
+    if not clean:
+        return True
+    if clean in _JUNK_HALLUCINATIONS and (no_speech_prob > 0.45 or avg_logprob < -0.9 or audio_rms < 0.004):
+        return True
+    if no_speech_prob > 0.85 and avg_logprob < -1.1:
+        return True
+    return False
+
+
+def _whisper_engine_label() -> str:
+    ref = resolve_whisper_model_ref()
+    name = Path(ref).name.replace("whisper-", "") if ("/" in ref or "\\" in ref) else ref
+    return f"Whisper {name}"
+
+
+def _run_whisper_sync(
+    tmp_path: str,
+    *,
+    initial_prompt: str | None = None,
+    hotwords: str | None = None,
+    model_override: Any = None,
+    engine_label: str | None = None,
+) -> dict[str, Any]:
     import numpy as np
 
-    model = get_whisper_model()
+    model = model_override or get_whisper_model()
     audio_input: Any = tmp_path
+    audio_rms = 0.05
     if tmp_path.lower().endswith(".wav"):
         with wave.open(tmp_path, "rb") as wf:
             ch = wf.getnchannels()
             sw = wf.getsampwidth()
             sr = wf.getframerate()
             raw = wf.readframes(wf.getnframes())
+        if sr != 16000 or ch != 1:
+            raise STTError("INVALID_SAMPLE_RATE", f"WAV audio must be 16000 Hz mono (got {sr} Hz, {ch} ch).", 400)
         if sw == 2:
             arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
         else:
             arr = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
-        if ch > 1:
-            arr = arr.reshape(-1, ch).mean(axis=1)
-        if sr != 16000 and len(arr) > 0:
-            n_out = int(round(len(arr) * 16000 / sr))
-            arr = np.interp(np.linspace(0, len(arr) - 1, n_out), np.arange(len(arr)), arr).astype(np.float32)
+        if len(arr) > 0:
+            audio_rms = float(np.sqrt(np.mean(np.square(arr))))
         audio_input = arr
 
+    transcribe_kwargs: dict[str, Any] = {
+        "language": "en",
+        "beam_size": 1,
+        "condition_on_previous_text": False,
+        "vad_filter": True,
+        "vad_parameters": {"min_silence_duration_ms": 600},
+    }
+    if initial_prompt:
+        transcribe_kwargs["initial_prompt"] = initial_prompt[:240]
+    if hotwords:
+        transcribe_kwargs["hotwords"] = hotwords[:200]
+
     with _WHISPER_INFER_LOCK:
-        segments, info = model.transcribe(
-            audio_input,
-            language="en",
-            beam_size=1,
-            condition_on_previous_text=False,
-            vad_filter=False,
+        try:
+            segments, info = model.transcribe(audio_input, **transcribe_kwargs)
+            seg_list = list(segments)
+        except Exception:
+            # Retry without VAD or hotwords if Silero/kwargs unsupported
+            transcribe_kwargs["vad_filter"] = False
+            transcribe_kwargs.pop("vad_parameters", None)
+            transcribe_kwargs.pop("hotwords", None)
+            segments, info = model.transcribe(audio_input, **transcribe_kwargs)
+            seg_list = list(segments)
+
+    kept_segs = [
+        s
+        for s in seg_list
+        if not _is_hallucination_segment(
+            getattr(s, "text", ""),
+            float(getattr(s, "no_speech_prob", 0.0) or 0.0),
+            float(getattr(s, "avg_logprob", -0.5) or -0.5),
+            audio_rms,
         )
-        seg_list = list(segments)
-    text = " ".join(s.text.strip() for s in seg_list if s.text and s.text.strip()).strip()
+    ]
+    text = " ".join(s.text.strip() for s in kept_segs if s.text and s.text.strip()).strip()
     duration_s = round(float(getattr(info, "duration", 0.0) or 0.0), 2)
     avg_logprob = (
-        sum(float(getattr(s, "avg_logprob", -0.5)) for s in seg_list) / len(seg_list)
-        if seg_list
+        sum(float(getattr(s, "avg_logprob", -0.5)) for s in kept_segs) / len(kept_segs)
+        if kept_segs
         else -1.0
     )
     conf = round(max(0.0, min(1.0, 1.0 + (avg_logprob / 2.0))), 2)
-    return {"transcript": text, "duration_s": duration_s, "stt_confidence": conf, "stt_engine": "whisper"}
+    return {
+        "transcript": text,
+        "duration_s": duration_s,
+        "stt_confidence": conf,
+        "stt_engine": "whisper",
+        "stt_engine_label": engine_label or _whisper_engine_label(),
+        "low_confidence_transcript": conf < 0.45,
+    }
+
+
+def _run_groq_whisper(tmp_path: str, prompt: str | None = None) -> dict[str, Any]:
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not set.")
+    from groq import Groq
+
+    client = Groq(api_key=api_key, timeout=30.0)
+    with open(tmp_path, "rb") as f:
+        resp = client.audio.transcriptions.create(
+            file=(Path(tmp_path).name, f.read()),
+            model=os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
+            language="en",
+            prompt=(prompt or "")[:240] or None,
+        )
+    text = (getattr(resp, "text", "") or "").strip()
+    return {
+        "transcript": text,
+        "duration_s": 0.0,
+        "stt_confidence": 0.9,
+        "stt_engine": "groq_whisper",
+        "stt_engine_label": "Groq Whisper (whisper-large-v3-turbo)",
+        "low_confidence_transcript": False,
+    }
 
 
 def transcribe_audio_bytes(
     raw_bytes: bytes,
     filename: str = "answer.wav",
     vosk_fallback_text: str | None = None,
+    *,
+    initial_prompt: str | None = None,
+    hotwords: str | None = None,
 ) -> dict[str, Any]:
-    """Transcribe audio with Whisper (25s timeout) and fall back to Vosk if Whisper fails/times out."""
+    """Transcribe audio with Whisper (up to 45s timeout), optionally Groq Whisper, or Vosk backup."""
     if not raw_bytes:
         raise STTError("EMPTY_AUDIO", "Audio file is empty.", 400)
     if len(raw_bytes) > MAX_AUDIO_BYTES:
@@ -322,8 +420,34 @@ def transcribe_audio_bytes(
             tmp.write(raw_bytes)
             tmp_path = tmp.name
 
+        if ext == ".wav":
+            try:
+                with wave.open(tmp_path, "rb") as wf:
+                    sr = wf.getframerate()
+                    ch = wf.getnchannels()
+                if sr != 16000 or ch != 1:
+                    raise STTError("INVALID_SAMPLE_RATE", f"WAV audio must be 16000 Hz mono (got {sr} Hz, {ch} ch).", 400)
+            except STTError:
+                raise
+            except Exception as exc:
+                raise STTError("UNSUPPORTED_AUDIO", f"Invalid WAV file: {exc}", 400) from exc
+
+        stt_provider = os.getenv("STT_PROVIDER", "local").strip().lower()
+        if stt_provider == "groq" and os.getenv("GROQ_API_KEY", "").strip():
+            try:
+                res = _run_groq_whisper(tmp_path, prompt=initial_prompt)
+                if res["transcript"]:
+                    return res
+            except Exception:
+                pass
+
         try:
-            fut = _STT_EXECUTOR.submit(_run_whisper_sync, tmp_path)
+            fut = _STT_EXECUTOR.submit(
+                _run_whisper_sync,
+                tmp_path,
+                initial_prompt=initial_prompt,
+                hotwords=hotwords,
+            )
             res = fut.result(timeout=WHISPER_TIMEOUT_SEC)
             max_dur = float(os.getenv("MAX_ANSWER_SECONDS", "120") or "120")
             if res["duration_s"] > max_dur + 5.0:
@@ -333,10 +457,9 @@ def transcribe_audio_bytes(
         except STTError:
             raise
         except (FuturesTimeoutError, Exception):
-            # Fall through to Vosk fallback below
+            # Fall through to Vosk backup below (explicitly flagged low_confidence_transcript)
             pass
 
-        # Fallback to Vosk (live text or WAV decode)
         fb_text = (vosk_fallback_text or "").strip()
         if not fb_text and ext == ".wav":
             try:
@@ -348,12 +471,74 @@ def transcribe_audio_bytes(
             return {
                 "transcript": fb_text,
                 "duration_s": 0.0,
-                "stt_confidence": 0.7,
+                "stt_confidence": 0.4,
                 "stt_engine": "vosk",
-                "notice": "Used offline Vosk transcript because Whisper was unavailable or timed out.",
+                "stt_engine_label": "Vosk (backup, less accurate)",
+                "low_confidence_transcript": True,
+                "notice": "Used offline Vosk backup because Whisper was unavailable or timed out. Please review/edit before submitting.",
             }
 
         raise STTError("NO_SPEECH", "We could not hear that. Type your answer or record again.", 422)
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
+
+def transcribe_for_stt_lab(
+    raw_bytes: bytes,
+    engines: list[str],
+    reference_text: str | None = None,
+) -> list[dict[str, Any]]:
+    """Run multiple STT engines side-by-side for /dev/stt-lab and delete audio immediately."""
+    if not raw_bytes:
+        raise STTError("EMPTY_AUDIO", "Audio file is empty.", 400)
+    tmp_path: str | None = None
+    results: list[dict[str, Any]] = []
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
+            tmp.write(raw_bytes)
+            tmp_path = tmp.name
+
+        with wave.open(tmp_path, "rb") as wf:
+            sr = wf.getframerate()
+            ch = wf.getnchannels()
+        if sr != 16000 or ch != 1:
+            raise STTError("INVALID_SAMPLE_RATE", f"WAV audio must be 16000 Hz mono (got {sr} Hz, {ch} ch).", 400)
+
+        from faster_whisper import WhisperModel
+        import jiwer
+
+        ref = (reference_text or "").strip()
+        for eng in engines:
+            t0 = time.perf_counter()
+            try:
+                if eng == "vosk":
+                    txt = _transcribe_wav_with_vosk(tmp_path)
+                elif eng == "groq":
+                    txt = _run_groq_whisper(tmp_path)["transcript"]
+                elif eng.startswith("whisper:"):
+                    mname = eng.split(":", 1)[1].strip() or "base.en"
+                    local_dir = (_BACKEND_ROOT / f"../resources/models/whisper-{mname}").resolve()
+                    ref_arg = str(local_dir) if (local_dir / "model.bin").exists() else mname
+                    mdl = get_whisper_model() if mname == "base.en" else WhisperModel(
+                        ref_arg,
+                        device="cpu",
+                        compute_type=os.getenv("WHISPER_COMPUTE", "int8"),
+                        cpu_threads=max(1, min(4, os.cpu_count() or 2)),
+                    )
+                    txt = _run_whisper_sync(tmp_path, model_override=mdl, engine_label=f"Whisper {mname}")["transcript"]
+                else:
+                    raise ValueError(f"Unknown engine: {eng}")
+                ms = round((time.perf_counter() - t0) * 1000.0, 1)
+                wer_val = round(float(jiwer.wer(ref.lower(), txt.lower())), 3) if ref else None
+                results.append({"engine": eng, "transcript": txt, "time_ms": ms, "wer": wer_val, "error": None})
+            except Exception as exc:
+                ms = round((time.perf_counter() - t0) * 1000.0, 1)
+                results.append({"engine": eng, "transcript": "", "time_ms": ms, "wer": None, "error": str(exc)})
+        return results
     finally:
         if tmp_path and os.path.exists(tmp_path):
             try:
