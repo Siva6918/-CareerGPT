@@ -281,10 +281,13 @@ Protected. Starts background warm-up of Whisper (`base`) and Vosk and returns `{
 ### `POST /api/interview/start`
 Protected. Refuses with `403 CONSENT_REQUIRED` if `consent_camera_mic` is false for `video_audio`/`audio_only`, or `409 ACTIVE_SESSION_EXISTS` if an active session exists (< 60 min inactivity).
 - **Body**: `{ "target_role_soc": "string?", "track": "string?", "type": "technical|hr|mixed", "num_questions": 5, "difficulty_start": 1, "mode": "video_audio|audio_only|text_only", "focus_area": "string?" }`
-- **Response `200`**: `{ "session_id": "int_...", "question": { "id": "q_...", "text": "...", "category": "technical", "difficulty": 1 }, "total": 5, "consent_ok": true, "mode": "video_audio", "question_source": "llm|emergency" }`
+- **Response `200`**: `{ "session_id": "int_...", "question": { "id": "q_...", "text": "...", "category": "technical", "difficulty": 1, "skill_tag": "React", "reason": "..." }, "total": 5, "consent_ok": true, "mode": "video_audio", "question_source": "llm|emergency", "question_source_reason": "string|null" }`
 
 ### `POST /api/interview/transcribe`
-Protected (owner-only). Multipart `{ session_id, question_id, audio, vosk_fallback? }` (WAV preferred; webm/ogg/mp4/wav up to 10 MB / 120s). Returns `{ "transcript": "...", "duration_s": 14.2, "stt_confidence": 0.91, "stt_engine": "whisper|vosk", "notice"?: "..." }` or `422 NO_SPEECH`.
+Protected (owner-only). Multipart `{ session_id, question_id, audio, vosk_fallback? }` (16 kHz mono WAV required for `.wav`; webm/ogg/mp4/wav up to 10 MB / 120s). Uses role/question vocabulary biasing (`initial_prompt` / `hotwords`), VAD + hallucination filtering, and 45s Whisper timeout. Returns `{ "transcript": "...", "duration_s": 14.2, "stt_confidence": 0.91, "stt_engine": "whisper|groq_whisper|vosk", "stt_engine_label": "Whisper base.en|...", "low_confidence_transcript": false, "notice"?: "..." }` or `422 NO_SPEECH` / `400 INVALID_SAMPLE_RATE`.
+
+### `POST /api/interview/dev/stt-lab` & `GET /api/health/stt-bench` *(dev-only, `ENABLE_DEV_TOOLS=1`)*
+Returns `404` unless `ENABLE_DEV_TOOLS=1`. `/api/interview/dev/stt-lab` runs selected engines (`whisper:base.en`, `whisper:tiny.en`, `whisper:base`, `vosk`) side-by-side with latency and `jiwer` WER, deleting audio immediately.
 
 ### Socket.IO Namespace `/interview`
 - Auth: JWT passed in `auth: { token }`. Unauthenticated connections are rejected.
@@ -301,7 +304,7 @@ Protected.
 ### `POST /api/interview/finish`
 Protected.
 - **Body**: `{ "session_id": "string" }`
-- **Response `200`**: `{ "report_id": "rep_...", "session_id": "int_...", "answer_quality": 80.0, "estimated": false, "dimension_means": { ... }, "composure": 84.2, "emotion_summary": { ... }, "emotion_timeline": [], "per_question": [] }`
+- **Response `200`**: `{ "report_id": "rep_...", "session_id": "int_...", "answer_quality": 80.0, "estimated": false, "dimension_means": { ... }, "composure": 84.2, "emotion_summary": { ... }, "expression_summary_text": { "overall_shares": [], "per_question": [], "composure_score": 84.2, "advisory_note": "..." }, "emotion_timeline": [], "per_question": [] }`
 
 ### `GET /api/interview/sessions`, `GET /api/interview/report/:id`, `DELETE /api/interview/session/:id`
 Protected (owner-only). Lists up to 20 latest sessions, fetches full report, or deletes session + report.
