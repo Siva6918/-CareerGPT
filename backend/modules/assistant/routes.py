@@ -80,22 +80,25 @@ def _call_llm_chat(messages: list[dict[str, str]], max_tokens: int = 1200) -> st
     model = (os.getenv("LLM_MODEL") or os.getenv("GROQ_MODEL") or "llama-3.3-70b-versatile").strip()
 
     if api_key:
-        payload = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens}).encode("utf-8")
-        req = urllib.request.Request(
-            f"{base_url}/chat/completions",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "User-Agent": "CareerGPT/1.0",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        text = (data.get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
-        if text:
-            return text
+        try:
+            payload = json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens}).encode("utf-8")
+            req = urllib.request.Request(
+                f"{base_url}/chat/completions",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "CareerGPT/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            text = (data.get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
+            if text:
+                return text
+        except Exception:
+            pass  # Fall through to Gemini/Groq llm_client fallback below
 
     # Fallback to configured Gemini/Groq client via generate_json
     from pydantic import BaseModel, Field
