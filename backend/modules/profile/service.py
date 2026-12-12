@@ -45,7 +45,6 @@ ALLOWED_SECTIONS = {
 def default_portfolio(user_doc: dict[str, Any], profile_doc: dict[str, Any] | None) -> dict[str, Any]:
     prof = profile_doc or {}
     return {
-        "username": None,
         "is_public": False,
         "is_sample": False,
         "public_sections": dict(DEFAULT_VISIBILITY),
@@ -133,11 +132,13 @@ def get_full_portfolio(user_id: str) -> dict[str, Any] | None:
 
     if not portfolio_doc:
         portfolio_doc = default_portfolio(user_doc, profile_doc)
+        to_save = {k: v for k, v in portfolio_doc.items() if k != "username" or v}
         db["portfolios"].update_one(
             {"user_id": user_id},
-            {"$set": {"user_id": user_id, **portfolio_doc}},
+            {"$set": {"user_id": user_id, **to_save}},
             upsert=True,
         )
+        portfolio_doc.setdefault("username", None)
 
     coding_cursor = db["coding_stats"].find({"user_id": user_id}, {"_id": 0, "user_id": 0})
     coding_stats = {row["platform"]: row for row in coding_cursor}
