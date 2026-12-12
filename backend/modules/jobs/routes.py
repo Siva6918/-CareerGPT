@@ -59,6 +59,7 @@ class JobRecommendSchema(BaseModel):
 
 class SaveJobSchema(BaseModel):
     job_id: str = Field(min_length=1, max_length=64)
+    job: dict[str, Any] | None = None
 
 
 @jobs_bp.post("/recommend")
@@ -111,7 +112,7 @@ def post_save_job():
     payload = SaveJobSchema.model_validate(request.get_json(silent=True) or {})
     models_dir = current_app.config.get("MODELS_DIR")
     try:
-        return jsonify(save_job(user_id, payload.job_id, get_db(), models_dir=models_dir)), 200
+        return jsonify(save_job(user_id, payload.job_id, get_db(), models_dir=models_dir, job_data=payload.job)), 200
     except JobServiceError as exc:
         return api_error(exc.code, exc.message, status=exc.status)
 
@@ -132,3 +133,25 @@ def get_one_job(job_id: str):
     if detail is None:
         return api_error("JOB_NOT_FOUND", "Job posting not found.", status=404)
     return jsonify(detail), 200
+
+
+live_jobs_bp = Blueprint("live_jobs", __name__)
+
+
+@live_jobs_bp.get("")
+@live_jobs_bp.get("/")
+@jwt_required()
+def get_live_jobs_route():
+    from modules.jobs.live_jobs import search_live_jobs
+
+    q = str(request.args.get("q") or "software developer").strip()[:100]
+    location = str(request.args.get("location") or "").strip()[:100]
+    remote = str(request.args.get("remote") or "").lower() == "true"
+    try:
+        jobs = search_live_jobs(q=q, location=location, remote=remote)
+        return jsonify({
+            "jobs": jobs,
+            "attribution": {"text": "Jobs by Adzuna", "url": "https://www.adzuna.in"},
+        }), 200
+    except Exception:
+        return api_error("LIVE_JOBS_UNAVAILABLE", "Jobs are unavailable right now. Please try again.", status=502)

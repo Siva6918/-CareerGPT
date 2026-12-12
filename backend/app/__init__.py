@@ -125,7 +125,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     from modules.crs.routes import crs_bp
     from modules.health.routes import health_bp
     from modules.interview.routes import interview_bp, register_interview_socketio
-    from modules.jobs.routes import jobs_bp
+    from modules.jobs.routes import jobs_bp, live_jobs_bp
     from modules.mentor.routes import mentor_bp
     from modules.profile.routes import profile_bp
     from modules.resume.routes import resume_bp
@@ -139,6 +139,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     app.register_blueprint(roles_bp, url_prefix="/api")
     app.register_blueprint(resume_bp, url_prefix="/api/resume")
     app.register_blueprint(jobs_bp, url_prefix="/api/jobs")
+    app.register_blueprint(live_jobs_bp, url_prefix="/api/live-jobs")
     app.register_blueprint(skillgap_bp, url_prefix="/api/skillgap")
     app.register_blueprint(interview_bp, url_prefix="/api/interview")
     app.register_blueprint(crs_bp, url_prefix="/api")

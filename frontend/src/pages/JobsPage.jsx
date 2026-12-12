@@ -132,7 +132,7 @@ export default function JobsPage() {
         await unsaveJob(job.job_id);
         setSavedJobs((prev) => prev.filter((j) => j.job_id !== job.job_id));
       } else {
-        await saveJob(job.job_id);
+        await saveJob(job.job_id, job);
         setSavedJobs((prev) => [{ ...job, saved_at: new Date().toISOString() }, ...prev.filter((j) => j.job_id !== job.job_id)]);
       }
     } catch {
@@ -413,19 +413,30 @@ export default function JobsPage() {
         </div>
       )}
 
-      {/* Collapsible dataset note */}
+      {/* Collapsible dataset & attribution note */}
       <div className="rounded-[10px] border border-[var(--border)] bg-surface/70 px-4 py-2.5">
         <button
           type="button"
           onClick={() => setNoteOpen((o) => !o)}
           className="flex w-full items-center justify-between font-mono text-xs text-muted hover:text-text"
         >
-          <span>Dataset note: 2023–24 LinkedIn sample (7,376 IT postings, mostly US)</span>
+          <span>
+            Live India job listings (last 30 days) ·{" "}
+            <a
+              href="https://www.adzuna.in"
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="text-primary-bright underline"
+            >
+              Jobs by Adzuna
+            </a>
+          </span>
           {noteOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </button>
         {noteOpen && (
           <p className="mt-2 text-xs text-muted">
-            Sample dataset: LinkedIn postings from 2023–24, mostly US. Live listings can be added later. Match percentages combine semantic similarity (60%) and skill overlap (40%) as a ranking guide, not a hiring probability.
+            Current postings in India from the last 30 days, ranked by skill overlap and role relevance as a guide, not a hiring probability.
           </p>
         )}
       </div>
@@ -546,6 +557,16 @@ export default function JobsPage() {
                       {job.work_type && (
                         <span className="rounded-[10px] border border-[var(--border)] bg-bg/60 px-2 py-0.5 font-mono text-[11px] text-muted">
                           {job.work_type}
+                        </span>
+                      )}
+                      {job.source && (
+                        <span className="rounded-[10px] border border-[var(--border)] bg-bg/60 px-2 py-0.5 font-mono text-[11px] text-primary-bright">
+                          {job.source}
+                        </span>
+                      )}
+                      {(job.postedAt || job.posted) && (
+                        <span className="rounded-[10px] border border-[var(--border)] bg-bg/60 px-2 py-0.5 font-mono text-[11px] text-muted">
+                          {String(job.postedAt || job.posted).slice(0, 10)}
                         </span>
                       )}
                     </div>

@@ -1,7 +1,12 @@
 import apiClient from "./client";
 
 export async function recommendJobs(payload = {}) {
-  const { data } = await apiClient.post("/api/jobs/recommend", payload);
+  const { data } = await apiClient.post("/api/jobs/recommend", payload, { timeout: 30000 });
+  return data;
+}
+
+export async function getLiveJobs(params = {}) {
+  const { data } = await apiClient.get("/api/live-jobs", { params, timeout: 30000 });
   return data;
 }
 
@@ -20,8 +25,8 @@ export async function getSavedJobs() {
   return data.jobs || [];
 }
 
-export async function saveJob(jobId) {
-  const { data } = await apiClient.post("/api/jobs/saved", { job_id: jobId });
+export async function saveJob(jobId, job = null) {
+  const { data } = await apiClient.post("/api/jobs/saved", { job_id: jobId, ...(job ? { job } : {}) });
   return data;
 }
 

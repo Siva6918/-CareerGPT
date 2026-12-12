@@ -303,14 +303,88 @@ def recommend_jobs_for_user(
         override_skills=override_skills,
         models_dir=models_dir,
     )
-    res = recommend_jobs_from_query(
-        query_text=query_text,
-        student_skills=student_skills,
-        query_summary=query_summary,
-        k=k,
-        filters=filters,
-        models_dir=models_dir,
-    )
+    res = None
+    if not override_skills or True:
+        from modules.jobs.live_jobs import has_live_job_keys, search_live_jobs
+
+        if has_live_job_keys():
+            try:
+                flt = filters or {}
+                loc_q = str(flt.get("location_query") or "").strip()
+                rem = bool(flt.get("remote", False))
+                exp_f = str(flt.get("experience") or "").strip().lower()
+                wt_f = str(flt.get("work_type") or "").strip().lower()
+
+                raw_live = search_live_jobs(
+                    q=query_summary.get("track_or_role") or "software developer",
+                    location=loc_q,
+                    remote=rem,
+                )
+                mapper = get_skills_mapper(models_dir)
+                student_low = {s.lower() for s in student_skills}
+                for sk in student_skills:
+                    for c in mapper.extract_skills(sk):
+                        student_low.add(get_display_name(c).lower())
+                        student_low.add(c.lower())
+
+                scored: list[dict[str, Any]] = []
+                for j in raw_live:
+                    title = j.get("title") or ""
+                    desc = j.get("description") or ""
+                    wt = str(j.get("work_type") or "")
+                    if wt_f and wt_f != "any" and wt and wt_f not in wt.lower():
+                        continue
+                    if exp_f and exp_f != "any":
+                        exp_blob = f"{title} {desc}".lower()
+                        if exp_f == "internship" and "intern" not in exp_blob:
+                            continue
+                        if exp_f == "entry level" and any(x in exp_blob for x in ("senior", "staff", "principal", "lead", "8+ years", "5+ years")):
+                            continue
+                    extracted = [get_display_name(c) for c in mapper.extract_skills(f"{title} {desc}")]
+                    matched = [s for s in extracted if s.lower() in student_low]
+                    missing = [s for s in extracted if s.lower() not in student_low][:8]
+                    overlap = round((len(matched) / len(extracted)) * 100.0) if extracted else 50
+                    match_pct = int(max(35, min(98, round(45 + 0.55 * overlap)))) if extracted else 55
+                    scored.append({
+                        "job_id": j["job_id"],
+                        "title": title,
+                        "company": j.get("company") or "",
+                        "location": j.get("location") or "India",
+                        "work_type": wt or "Full-time",
+                        "experience_level": j.get("experience_level") or "",
+                        "posted": j.get("postedAt"),
+                        "postedAt": j.get("postedAt"),
+                        "source": j.get("source") or "Adzuna",
+                        "snippet": desc,
+                        "url": j.get("url"),
+                        "match_pct": match_pct,
+                        "breakdown": {"semantic": 65, "skill_overlap": int(overlap)},
+                        "matched_skills": matched[:8],
+                        "missing_skills": missing,
+                        "key_skills": extracted[:8],
+                    })
+
+                scored.sort(key=lambda x: x["match_pct"], reverse=True)
+                res = {
+                    "jobs": scored[: min(max(1, k), jobs_cfg.MAX_K)],
+                    "query_summary": query_summary,
+                    "dataset_note": "Live India job listings (last 30 days)",
+                    "attribution": {"text": "Jobs by Adzuna", "url": "https://www.adzuna.in"},
+                    "total_candidates": len(scored),
+                    "live": True,
+                }
+            except Exception:
+                res = None
+
+    if res is None:
+        res = recommend_jobs_from_query(
+            query_text=query_text,
+            student_skills=student_skills,
+            query_summary=query_summary,
+            k=k,
+            filters=filters,
+            models_dir=models_dir,
+        )
 
     if db is not None and res["jobs"]:
         top5 = res["jobs"][:5]
@@ -358,15 +432,39 @@ def get_job_detail(
     }
 
 
-def save_job(user_id: str, job_id: str, db: Any, models_dir: str | None = None) -> dict[str, Any]:
-    detail = get_job_detail(job_id, models_dir=models_dir)
+def save_job(
+    user_id: str,
+    job_id: str,
+    db: Any,
+    models_dir: str | None = None,
+    job_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    detail = None
+    if str(job_id).startswith("live_") and isinstance(job_data, dict):
+        detail = {
+            "job_id": str(job_id),
+            "title": str(job_data.get("title") or ""),
+            "company": str(job_data.get("company") or ""),
+            "location": str(job_data.get("location") or ""),
+            "work_type": job_data.get("work_type"),
+            "experience_level": job_data.get("experience_level"),
+            "snippet": str(job_data.get("snippet") or job_data.get("description") or ""),
+            "url": job_data.get("url"),
+            "source": job_data.get("source"),
+            "postedAt": job_data.get("postedAt") or job_data.get("posted"),
+            "key_skills": list(job_data.get("key_skills") or job_data.get("matched_skills") or [])[:8],
+        }
+    else:
+        detail = get_job_detail(job_id, models_dir=models_dir)
     if detail is None:
         raise JobServiceError("JOB_NOT_FOUND", "Job posting not found.", 404)
-    doc = {
+    doc: dict[str, Any] = {
         "user_id": user_id,
         "job_id": str(job_id),
         "saved_at": _now_iso(),
     }
+    if str(job_id).startswith("live_"):
+        doc["job"] = detail
     if db is not None:
         db["saved_jobs"].update_one(
             {"user_id": user_id, "job_id": str(job_id)},
@@ -391,6 +489,11 @@ def list_saved_jobs(user_id: str, db: Any, models_dir: str | None = None) -> lis
     out: list[dict[str, Any]] = []
     for row in rows:
         jid = str(row.get("job_id") or "")
+        if isinstance(row.get("job"), dict):
+            item = dict(row["job"])
+            item["saved_at"] = row.get("saved_at")
+            out.append(item)
+            continue
         idx = engine.id_to_idx.get(jid)
         if idx is None:
             continue
