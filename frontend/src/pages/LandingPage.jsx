@@ -104,7 +104,7 @@ function AnimatedTerminal() {
 function VideoBlock({ id, videoItem, index, isLoggedIn }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
-  const [visible, setVisible] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [cues, setCues] = useState([]);
   const [subtitle, setSubtitle] = useState("");
   const [ccOn, setCcOn] = useState(true);
@@ -134,19 +134,18 @@ function VideoBlock({ id, videoItem, index, isLoggedIn }) {
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
-      setVisible(true);
+      videoRef.current?.play().catch(() => {});
       return undefined;
     }
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setVisible(true);
           videoRef.current?.play().catch(() => {});
         } else {
           videoRef.current?.pause();
         }
       },
-      { rootMargin: "250px 0px", threshold: 0.1 }
+      { rootMargin: "800px 0px", threshold: 0.05 }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -170,17 +169,27 @@ function VideoBlock({ id, videoItem, index, isLoggedIn }) {
       <div className={`lg:col-span-5 ${reverseDesktop ? "lg:order-2" : ""}`}>
         <div className="surface-card mx-auto w-full max-w-md overflow-hidden p-2">
           {videoItem ? (
-            <video
-              ref={videoRef}
-              src={visible ? videoItem.src : undefined}
-              muted
-              autoPlay
-              loop
-              playsInline
-              preload="metadata"
-              onTimeUpdate={handleTimeUpdate}
-              className="aspect-video w-full rounded-[10px] bg-bg object-cover"
-            />
+            <div className="relative aspect-video w-full overflow-hidden rounded-[10px] bg-bg">
+              {!loaded && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-br from-surface via-bg to-surface-2 animate-pulse">
+                  <Video className="h-7 w-7 text-primary-bright/70" />
+                  <span className="mt-2 font-mono text-[11px] text-muted">Loading {meta.title}...</span>
+                </div>
+              )}
+              <video
+                ref={videoRef}
+                src={videoItem.src}
+                muted
+                autoPlay
+                loop
+                playsInline
+                preload="auto"
+                onLoadedData={() => setLoaded(true)}
+                onCanPlay={() => setLoaded(true)}
+                onTimeUpdate={handleTimeUpdate}
+                className={`h-full w-full object-cover transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+              />
+            </div>
           ) : (
             <div className="flex aspect-video w-full flex-col items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] bg-bg/80 p-6 text-center">
               <Video className="h-8 w-8 text-primary-bright/70" />
