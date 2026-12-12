@@ -187,11 +187,63 @@ export default function InterviewReportPage() {
               </button>
 
               {isOpen && (
-                <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-4 text-sm">
+                <div className="mt-4 space-y-4 border-t border-[var(--border)] pt-4 text-sm">
                   <div>
-                    <p className="font-mono text-xs text-muted">Your transcript</p>
-                    <p className="mt-1 rounded-[10px] bg-bg/70 p-3 text-text/90">{pq.transcript}</p>
+                    <p className="font-mono text-xs uppercase tracking-wider text-muted">Your Answer</p>
+                    <p className="mt-1.5 rounded-[10px] bg-bg/70 p-3 text-text/90">
+                      {pq.transcript || "Skipped"}
+                    </p>
                   </div>
+
+                  {(() => {
+                    const keyPoints =
+                      Array.isArray(pq.expected_points) && pq.expected_points.length > 0
+                        ? pq.expected_points
+                        : [...(pq.covered_points || []), ...(pq.missing_points || [])];
+                    if (!keyPoints.length) return null;
+                    return (
+                      <div className="rounded-[12px] border border-primary-bright/30 bg-primary-bright/5 p-3.5">
+                        <p className="font-mono text-xs uppercase tracking-wider text-primary-bright">
+                          What You Should Know (Model Answer Key Points)
+                        </p>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-text/90">
+                          {keyPoints.map((pt, i) => (
+                            <li key={i}>{pt}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
+
+                  {((pq.covered_points || []).length > 0 || (pq.missing_points || []).length > 0) && (
+                    <div className="grid gap-3 text-xs sm:grid-cols-2">
+                      <div className="rounded-[10px] border border-success/30 bg-success/5 p-3">
+                        <p className="mb-1.5 font-mono text-success">Covered</p>
+                        {(pq.covered_points || []).length > 0 ? (
+                          <ul className="list-disc space-y-1 pl-4 text-text/85">
+                            {pq.covered_points.map((pt, i) => (
+                              <li key={i}>{pt}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-muted">None detected</p>
+                        )}
+                      </div>
+                      <div className="rounded-[10px] border border-warn/30 bg-warn/5 p-3">
+                        <p className="mb-1.5 font-mono text-warn">Missed</p>
+                        {(pq.missing_points || []).length > 0 ? (
+                          <ul className="list-disc space-y-1 pl-4 text-text/85">
+                            {pq.missing_points.map((pt, i) => (
+                              <li key={i}>{pt}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-muted">All key points covered</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap gap-2 font-mono text-xs">
                     {Object.entries(pq.rubric || {}).map(([rk, rv]) => (
                       <span key={rk} className="rounded-[10px] border border-[var(--border)] bg-surface-2 px-2.5 py-1 text-text">
@@ -199,7 +251,12 @@ export default function InterviewReportPage() {
                       </span>
                     ))}
                   </div>
-                  <p className="text-muted">{pq.feedback}</p>
+                  {pq.feedback && (
+                    <div className="rounded-[10px] border border-[var(--border)] bg-surface-2/60 p-3 text-xs leading-relaxed text-muted">
+                      <span className="font-mono text-text">Feedback: </span>
+                      {pq.feedback}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

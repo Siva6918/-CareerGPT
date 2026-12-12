@@ -364,6 +364,7 @@ def submit_answer(
         "skipped": bool(skipped),
         "transcript": "" if skipped else transcript.strip(),
         "rubric": judged["rubric"],
+        "expected_points": list(target_q.get("expected_points") or []),
         "covered_points": judged["covered_points"],
         "missing_points": judged["missing_points"],
         "feedback": judged["feedback"],
@@ -450,6 +451,7 @@ def submit_answer(
 
     return {
         "rubric": judged["rubric"],
+        "expected_points": list(target_q.get("expected_points") or []),
         "covered_points": judged["covered_points"],
         "missing_points": judged["missing_points"],
         "feedback": judged["feedback"],
