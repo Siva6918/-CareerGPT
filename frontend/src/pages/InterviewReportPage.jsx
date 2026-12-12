@@ -130,6 +130,39 @@ export default function InterviewReportPage() {
         </div>
       </div>
 
+      {/* Plain-text Expression Summary */}
+      {report.expression_summary_text && (
+        <div className="space-y-3 rounded-[18px] border border-[var(--border)] bg-surface p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted">Expression summary</p>
+            {report.expression_summary_text.composure_score !== null && (
+              <span className="font-mono text-xs text-primary-bright">
+                Composure: {report.expression_summary_text.composure_score}/100 (advisory)
+              </span>
+            )}
+          </div>
+          {Array.isArray(report.expression_summary_text.overall_shares) &&
+            report.expression_summary_text.overall_shares.length > 0 && (
+              <div className="flex flex-wrap gap-2 font-mono text-xs">
+                {report.expression_summary_text.overall_shares.map((s) => (
+                  <span key={s.raw} className="rounded-lg border border-[var(--border)] bg-surface-2 px-2.5 py-1 text-text">
+                    {s.friendly} ({s.raw}): {s.pct}%
+                  </span>
+                ))}
+              </div>
+            )}
+          {Array.isArray(report.expression_summary_text.per_question) &&
+            report.expression_summary_text.per_question.length > 0 && (
+              <ul className="space-y-1 text-xs text-muted">
+                {report.expression_summary_text.per_question.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            )}
+          <p className="font-mono text-[11px] text-muted">{report.expression_summary_text.advisory_note}</p>
+        </div>
+      )}
+
       {/* Per-question accordions */}
       <div className="space-y-3">
         <h3 className="font-mono text-xs uppercase tracking-widest text-muted">Per-question review</h3>
@@ -144,9 +177,11 @@ export default function InterviewReportPage() {
               >
                 <div>
                   <span className="font-mono text-xs text-primary-bright">
-                    Q{idx + 1} · {pq.category} · diff {pq.difficulty}
+                    Q{idx + 1} · {pq.category}
+                    {pq.skill_tag ? ` · ${pq.skill_tag}` : ""} · diff {pq.difficulty}
                   </span>
                   <p className="mt-1 text-base text-text">{pq.question}</p>
+                  {pq.reason && <p className="mt-1 font-mono text-[11px] text-muted">Why this question: {pq.reason}</p>}
                 </div>
                 {isOpen ? <ChevronUp className="h-4 w-4 shrink-0 text-muted" /> : <ChevronDown className="h-4 w-4 shrink-0 text-muted" />}
               </button>

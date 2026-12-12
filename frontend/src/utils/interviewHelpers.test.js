@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeComposureScore,
   createSilenceDetector,
+  formatExpressionLabel,
   interviewReducer,
   pickBestVoice,
+  smoothEmotionWindow,
   splitIntoSentences,
+  trimSilenceChunks,
 } from "./interviewHelpers";
 
 describe("splitIntoSentences", () => {
@@ -68,6 +72,37 @@ describe("interviewReducer state machine", () => {
       s = interviewReducer(s, { type });
       expect(s.phase).toBe(expected);
     }
+  });
+});
+
+describe("expression helpers", () => {
+  it("maps raw emotion labels to friendly display labels", () => {
+    expect(formatExpressionLabel("neutral")).toBe("Calm (neutral)");
+    expect(formatExpressionLabel("fear")).toBe("Nervous (fear)");
+    expect(formatExpressionLabel("happy")).toBe("Positive (happy)");
+  });
+
+  it("smooths emotion window over 2 seconds and computes advisory composure", () => {
+    const now = 10000;
+    const events = [
+      { tsMs: 5000, probs: { fear: 0.9, neutral: 0.1 } }, // older than 2s -> ignored
+      { tsMs: 8500, probs: { neutral: 0.8, happy: 0.2 } },
+      { tsMs: 9500, probs: { neutral: 0.6, happy: 0.4 } },
+    ];
+    const smoothed = smoothEmotionWindow(events, now, 2000);
+    expect(smoothed.rawLabel).toBe("neutral");
+    expect(smoothed.displayLabel).toBe("Calm (neutral)");
+    expect(smoothed.confidence).toBe(70);
+    expect(computeComposureScore({ happy: 1.0 })).toBe(100);
+    expect(computeComposureScore({ fear: 1.0 })).toBe(0);
+  });
+
+  it("trims leading and trailing near-silent PCM chunks", () => {
+    const silent = new Int16Array(160).fill(5);
+    const loud = new Int16Array(160).fill(1500);
+    const chunks = [silent, silent, silent, silent, loud, loud, silent, silent, silent, silent];
+    const trimmed = trimSilenceChunks(chunks, 180, 1);
+    expect(trimmed.length).toBe(4);
   });
 });
 

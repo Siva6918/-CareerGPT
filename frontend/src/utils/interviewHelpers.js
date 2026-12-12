@@ -126,6 +126,85 @@ export const INTERVIEW_STATES = new Set([
   "report",
 ]);
 
+export const FRIENDLY_EXPRESSION_MAP = {
+  happy: "Positive",
+  neutral: "Calm",
+  surprise: "Surprised",
+  sad: "Low",
+  fear: "Nervous",
+  angry: "Tense",
+  disgust: "Uncomfortable",
+};
+
+const COMPOSURE_WEIGHTS = {
+  happy: 1.0,
+  neutral: 0.9,
+  surprise: 0.5,
+  sad: 0.25,
+  angry: 0.1,
+  disgust: 0.1,
+  fear: 0.0,
+};
+
+export const EXPRESSION_ADVISORY_TOOLTIP =
+  "Estimated by a model trained on a public dataset; accuracy is about 68% overall and lower for nervous faces. It is advisory only.";
+
+export function formatExpressionLabel(rawLabel) {
+  const key = String(rawLabel || "neutral").toLowerCase();
+  const friendly = FRIENDLY_EXPRESSION_MAP[key] || "Calm";
+  return `${friendly} (${key})`;
+}
+
+export function smoothEmotionWindow(events, nowMs = Date.now(), windowMs = 2000) {
+  const recent = (events || []).filter((e) => e && e.probs && nowMs - (e.tsMs || 0) <= windowMs);
+  const pool = recent.length > 0 ? recent : (events || []).slice(-1);
+  if (pool.length === 0) {
+    return { rawLabel: "neutral", friendlyLabel: "Calm", displayLabel: "Calm (neutral)", confidence: 0 };
+  }
+  const avg = {};
+  for (const item of pool) {
+    for (const [k, v] of Object.entries(item.probs || {})) {
+      avg[k] = (avg[k] || 0) + Number(v || 0) / pool.length;
+    }
+  }
+  const top = Object.entries(avg).sort((a, b) => b[1] - a[1])[0] || ["neutral", 0];
+  const rawLabel = top[0];
+  const friendlyLabel = FRIENDLY_EXPRESSION_MAP[rawLabel] || "Calm";
+  return {
+    rawLabel,
+    friendlyLabel,
+    displayLabel: `${friendlyLabel} (${rawLabel})`,
+    confidence: Math.round(top[1] * 100),
+  };
+}
+
+export function computeComposureScore(probs) {
+  if (!probs || typeof probs !== "object") return null;
+  let score = 0;
+  for (const [k, w] of Object.entries(COMPOSURE_WEIGHTS)) {
+    score += w * Number(probs[k] || 0);
+  }
+  return Math.max(0, Math.min(100, Math.round(score * 100)));
+}
+
+export function trimSilenceChunks(chunks, rmsThreshold = 180, padChunks = 2) {
+  if (!Array.isArray(chunks) || chunks.length <= padChunks * 2 + 1) return chunks || [];
+  const isLoud = (int16Arr) => {
+    if (!int16Arr || !int16Arr.length) return false;
+    let sumSq = 0;
+    for (let i = 0; i < int16Arr.length; i++) sumSq += int16Arr[i] * int16Arr[i];
+    return Math.sqrt(sumSq / int16Arr.length) >= rmsThreshold;
+  };
+  let first = 0;
+  while (first < chunks.length && !isLoud(chunks[first])) first++;
+  if (first >= chunks.length) return chunks;
+  let last = chunks.length - 1;
+  while (last > first && !isLoud(chunks[last])) last--;
+  const start = Math.max(0, first - padChunks);
+  const end = Math.min(chunks.length, last + padChunks + 1);
+  return chunks.slice(start, end);
+}
+
 export function interviewReducer(state, action) {
   switch (action.type) {
     case "START_SESSION":

@@ -37,9 +37,13 @@ import { useAuth } from "../context/AuthContext";
 import { useInterviewMedia } from "../context/InterviewMediaContext";
 import { useInterviewerVoice } from "../hooks/useInterviewerVoice";
 import {
+  EXPRESSION_ADVISORY_TOOLTIP,
+  computeComposureScore,
   createSilenceDetector,
   encodeWavFromInt16Chunks,
   interviewReducer,
+  smoothEmotionWindow,
+  trimSilenceChunks,
 } from "../utils/interviewHelpers";
 
 import { API_BASE } from "../api/client";
@@ -112,9 +116,24 @@ export default function InterviewPage() {
   const [liveCaption, setLiveCaption] = useState({ finalText: "", partialText: "" });
   const [transcript, setTranscript] = useState("");
   const [sttNotice, setSttNotice] = useState("");
+  const [sttEngineLabel, setSttEngineLabel] = useState("");
+  const [lowConfidenceTranscript, setLowConfidenceTranscript] = useState(false);
   const [autoSendSec, setAutoSendSec] = useState(null);
   const [feedback, setFeedback] = useState(null);
-  const [liveEmotion, setLiveEmotion] = useState({ label: "neutral", confidence: 0, face: false });
+  const [liveEmotion, setLiveEmotion] = useState({
+    displayLabel: "Analysing...",
+    confidence: 0,
+    face: false,
+    analysed: false,
+    composure: null,
+  });
+  const [showExpressionChip, setShowExpressionChip] = useState(() => {
+    try {
+      return localStorage.getItem("careergpt_show_expression_chip") !== "0";
+    } catch {
+      return true;
+    }
+  });
   const [error, setError] = useState(null);
 
   const videoRef = useRef(null);
@@ -283,23 +302,29 @@ export default function InterviewPage() {
     }
 
     dispatch({ type: "START_TRANSCRIBING" });
-    const wavBlob = encodeWavFromInt16Chunks(chunks, 16000);
+    const trimmedChunks = trimSilenceChunks(chunks);
+    const wavBlob = encodeWavFromInt16Chunks(trimmedChunks, 16000);
     voice.speak("Got it, let me review that.");
     let provisionalShown = false;
+    let isLowConf = false;
+    setLowConfidenceTranscript(false);
+    setSttEngineLabel("");
     const slowTimer = setTimeout(() => {
+      provisionalShown = true;
+      setSttNotice("Still transcribing...");
       if (liveTextRef.current) {
-        provisionalShown = true;
         setTranscript(liveTextRef.current);
-        setSttNotice("Polishing...");
-        dispatch({ type: "ENTER_REVIEW" });
       }
-    }, 12000);
+    }, 6000);
     try {
       const res = await transcribeAudio(sid, qObj.id, wavBlob, liveTextRef.current);
       clearTimeout(slowTimer);
       setTranscript(res.transcript || liveTextRef.current);
-      if (res.stt_engine === "vosk" && res.notice) {
-        setSttNotice(res.notice);
+      setSttEngineLabel(res.stt_engine_label || (res.stt_engine === "vosk" ? "Vosk (backup, less accurate)" : "Whisper base.en"));
+      isLowConf = Boolean(res.low_confidence_transcript || res.stt_engine === "vosk");
+      setLowConfidenceTranscript(isLowConf);
+      if (isLowConf) {
+        setSttNotice(res.notice || "Low-confidence transcript (backup engine used). Please review, edit, or record again.");
       } else if (provisionalShown) {
         setSttNotice("");
       }
@@ -307,15 +332,18 @@ export default function InterviewPage() {
       clearTimeout(slowTimer);
       const apiErr = extractApiError(err);
       if (liveTextRef.current) {
+        isLowConf = true;
+        setLowConfidenceTranscript(true);
+        setSttEngineLabel("Vosk (backup, less accurate)");
         setTranscript(liveTextRef.current);
-        setSttNotice(`Whisper unavailable (${apiErr.code}); kept live Vosk caption.`);
+        setSttNotice(`Whisper unavailable (${apiErr.code}); kept live Vosk caption. Please review or record again.`);
       } else {
         setError(apiErr);
       }
     } finally {
       clearTimeout(slowTimer);
       dispatch({ type: "ENTER_REVIEW" });
-      setAutoSendSec(8);
+      setAutoSendSec(isLowConf ? null : 8);
     }
   };
 
@@ -363,18 +391,22 @@ export default function InterviewPage() {
         });
         sock.on("emotion", (ev) => {
           if (!ev?.face) {
-            setLiveEmotion((prev) => ({ ...prev, face: false }));
+            setLiveEmotion((prev) => ({ ...prev, face: false, analysed: true }));
             return;
           }
+          const nowMs = Date.now();
           const win = emotionWindowRef.current;
-          win.push(ev.probs || {});
-          if (win.length > 3) win.shift();
-          const avg = {};
-          for (const f of win) {
-            for (const [k, v] of Object.entries(f)) avg[k] = (avg[k] || 0) + v / win.length;
-          }
-          const top = Object.entries(avg).sort((a, b) => b[1] - a[1])[0] || ["neutral", 0];
-          setLiveEmotion({ label: top[0], confidence: Math.round(top[1] * 100), face: true });
+          win.push({ tsMs: nowMs, probs: ev.probs || {} });
+          while (win.length > 0 && nowMs - win[0].tsMs > 2500) win.shift();
+          const smoothed = smoothEmotionWindow(win, nowMs, 2000);
+          const comp = computeComposureScore(ev.probs || {});
+          setLiveEmotion({
+            displayLabel: smoothed.displayLabel,
+            confidence: smoothed.confidence,
+            face: true,
+            analysed: true,
+            composure: comp,
+          });
         });
 
         if (mode === "video_audio") {
@@ -789,11 +821,45 @@ export default function InterviewPage() {
                 playsInline
                 className={`aspect-video w-full -scale-x-100 rounded-[10px] bg-bg object-cover ${hideSelfView ? "opacity-0 h-1" : ""}`}
               />
-              <div className="mt-2 flex items-center justify-between font-mono text-[11px]">
-                <span className="text-muted">Advisory expression:</span>
-                <span className="capitalize text-primary-bright">
-                  {liveEmotion.face ? `${liveEmotion.label} (${liveEmotion.confidence}%)` : "No face"}
-                </span>
+              <div className="mt-2 space-y-1.5 font-mono text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted" title={EXPRESSION_ADVISORY_TOOLTIP}>
+                    Expression chip
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !showExpressionChip;
+                      setShowExpressionChip(next);
+                      try { localStorage.setItem("careergpt_show_expression_chip", next ? "1" : "0"); } catch {}
+                    }}
+                    className="text-[10px] text-primary-bright underline"
+                  >
+                    {showExpressionChip ? "Hide" : "Show"}
+                  </button>
+                </div>
+                {showExpressionChip && (
+                  <div
+                    data-testid="live-expression-chip"
+                    title={EXPRESSION_ADVISORY_TOOLTIP}
+                    className="rounded-lg border border-[var(--border)] bg-bg/70 px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="text-primary-bright">
+                      {!media.stream || mode !== "video_audio"
+                        ? "Camera off"
+                        : !liveEmotion.analysed
+                        ? "Analysing..."
+                        : liveEmotion.face
+                        ? `Expression now: ${liveEmotion.displayLabel} · ${liveEmotion.confidence}%`
+                        : "No face detected"}
+                    </div>
+                    {liveEmotion.composure !== null && liveEmotion.face && (
+                      <div className="text-[10px] text-muted">
+                        Composure so far: {liveEmotion.composure}/100 (advisory)
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -802,15 +868,24 @@ export default function InterviewPage() {
         {/* Right: Question, Live Captions, Editable Transcript, Feedback */}
         <div className="space-y-4 lg:col-span-8">
           <div className="rounded-[18px] border border-[var(--border)] bg-surface p-6">
+            {questionSource === "emergency" && (
+              <div className="mb-3 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 font-mono text-xs text-warn">
+                AI question generator is unavailable, using practice questions.
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-xs uppercase tracking-widest text-primary-bright">
                 {question?.follow_up_of ? "Follow-up" : `Question ${qIndex} of ${totalQ}`} · {question?.category}
+                {question?.skill_tag ? ` · ${question.skill_tag}` : ""}
               </span>
               <span className="font-mono text-xs text-muted">
                 State: <span className="text-text">{phase}</span> · {elapsedSec}s / {MAX_ANSWER_SECONDS}s
               </span>
             </div>
             <h2 className="mt-3 text-xl leading-snug text-text">{question?.text}</h2>
+            {practiceMode && question?.reason && (
+              <p className="mt-2 font-mono text-[11px] text-muted">Why this question: {question.reason}</p>
+            )}
 
             {/* Live Captions Box */}
             {mode !== "text_only" && (
@@ -853,8 +928,15 @@ export default function InterviewPage() {
             {(phase === "review" || mode === "text_only") && !feedback && (
               <div className="mt-5">
                 {sttNotice && <p className="mb-2 font-mono text-xs text-warn">{sttNotice}</p>}
-                <label className="mb-1.5 flex items-center justify-between font-mono text-xs text-muted">
-                  <span>Final Transcript</span>
+                <label className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted">
+                  <span>
+                    Final Transcript{" "}
+                    {sttEngineLabel && (
+                      <span className="ml-2 rounded border border-[var(--border)] bg-bg px-2 py-0.5 text-[10px] text-primary-bright">
+                        {sttEngineLabel}
+                      </span>
+                    )}
+                  </span>
                   <span>Fix any words the speech recognition got wrong</span>
                 </label>
                 <textarea
@@ -867,8 +949,17 @@ export default function InterviewPage() {
                   placeholder="Edit your transcript or type your answer..."
                   className="w-full rounded-[10px] p-3 text-sm"
                 />
-                <div className="mt-3 flex items-center justify-end gap-3">
-                  {autoSendSec !== null && (
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+                  {lowConfidenceTranscript && mode !== "text_only" && (
+                    <button
+                      type="button"
+                      onClick={() => beginListening(question, sessionId)}
+                      className="rounded-[10px] border border-warn/50 bg-warn/10 px-4 py-2 font-mono text-xs text-warn"
+                    >
+                      Record again
+                    </button>
+                  )}
+                  {autoSendSec !== null && !lowConfidenceTranscript && (
                     <span className="font-mono text-xs text-muted">Auto-sending in {autoSendSec}s (type to cancel)</span>
                   )}
                   <button
