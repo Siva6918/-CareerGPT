@@ -97,14 +97,24 @@ def _call_llm_chat(messages: list[dict[str, str]], max_tokens: int = 1200) -> st
         if text:
             return text
 
-    # Fallback to configured Gemini client if available
-    from llm_client import generate_text
+    # Fallback to configured Gemini/Groq client via generate_json
+    from pydantic import BaseModel, Field
+    from llm_client import generate_json
+
+    class _AssistantReplySchema(BaseModel):
+        reply: str = Field(min_length=1, max_length=4000)
 
     sys_msg = next((m["content"] for m in messages if m["role"] == "system"), "")
     conv = "\n".join(f"{m['role']}: {m['content']}" for m in messages if m["role"] != "system")
-    txt, _ = generate_text(conv, system=sys_msg, temperature=0.5, user_id="assistant")
-    if txt:
-        return txt.strip()
+    parsed, _ = generate_json(
+        f"{conv}\n\nReturn JSON: {{\"reply\": \"your helpful response\"}}",
+        _AssistantReplySchema,
+        temperature=0.5,
+        system=sys_msg,
+        user_id="assistant",
+    )
+    if parsed and parsed.reply.strip():
+        return parsed.reply.strip()
     raise RuntimeError("Assistant AI service is unavailable.")
 
 

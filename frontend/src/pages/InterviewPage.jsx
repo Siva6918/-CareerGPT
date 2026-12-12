@@ -255,7 +255,7 @@ export default function InterviewPage() {
 
       if (mode === "video_audio") {
         const token = getToken();
-        const sock = io(`${API_URL}/interview`, { auth: { token }, transports: ["websocket", "polling"] });
+        const sock = io(`${API_URL}/interview`, { auth: { token }, transports: ["polling", "websocket"] });
         socketRef.current = sock;
         sock.on("emotion", (ev) => {
           if (!ev?.face) {
