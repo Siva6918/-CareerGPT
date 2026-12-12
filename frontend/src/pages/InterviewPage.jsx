@@ -29,21 +29,17 @@ import {
   listInterviewSessions,
   startInterview,
   submitInterviewAnswer,
-  transcribeAudio,
-  warmupInterview,
 } from "../api/interview";
 import InterviewerAvatar from "../components/InterviewerAvatar";
 import { useAuth } from "../context/AuthContext";
 import { useInterviewMedia } from "../context/InterviewMediaContext";
 import { useInterviewerVoice } from "../hooks/useInterviewerVoice";
+import useSpeechAnswer from "../hooks/useSpeechAnswer";
 import {
   EXPRESSION_ADVISORY_TOOLTIP,
   computeComposureScore,
-  createSilenceDetector,
-  encodeWavFromInt16Chunks,
   interviewReducer,
   smoothEmotionWindow,
-  trimSilenceChunks,
 } from "../utils/interviewHelpers";
 
 import { API_BASE } from "../api/client";
@@ -87,6 +83,7 @@ export default function InterviewPage() {
 
   const media = useInterviewMedia();
   const voice = useInterviewerVoice();
+  const speech = useSpeechAnswer({ lang: "en-IN" });
   const [{ phase }, dispatch] = useReducer(interviewReducer, { phase: "setup" });
 
   // Setup state
@@ -100,7 +97,6 @@ export default function InterviewPage() {
   const [selectedCam, setSelectedCam] = useState("");
   const [selectedMic, setSelectedMic] = useState("");
   const [sessions, setSessions] = useState([]);
-  const [warmup, setWarmup] = useState({ status: "loading", whisper: "loading", vosk: "loading", error: null });
 
   // Active state
   const [sessionId, setSessionId] = useState(null);
@@ -113,11 +109,7 @@ export default function InterviewPage() {
   const [confirmEnd, setConfirmEnd] = useState(false);
 
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [liveCaption, setLiveCaption] = useState({ finalText: "", partialText: "" });
   const [transcript, setTranscript] = useState("");
-  const [sttNotice, setSttNotice] = useState("");
-  const [sttEngineLabel, setSttEngineLabel] = useState("");
-  const [lowConfidenceTranscript, setLowConfidenceTranscript] = useState(false);
   const [autoSendSec, setAutoSendSec] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [liveEmotion, setLiveEmotion] = useState({
@@ -138,17 +130,17 @@ export default function InterviewPage() {
 
   const videoRef = useRef(null);
   const socketRef = useRef(null);
-  const pcmChunksRef = useRef([]);
-  const workletCtxRef = useRef(null);
-  const workletNodeRef = useRef(null);
   const frameTimerRef = useRef(null);
   const ansTimerRef = useRef(null);
   const nudgeTimerRef = useRef(null);
   const autoSendTimerRef = useRef(null);
-  const silenceDetRef = useRef(null);
   const emotionWindowRef = useRef([]);
   const lastAckRef = useRef("");
-  const liveTextRef = useRef("");
+  const speechFinalRef = useRef("");
+
+  useEffect(() => {
+    speechFinalRef.current = [speech.finalText, speech.interimText].filter(Boolean).join(" ").trim();
+  }, [speech.finalText, speech.interimText]);
 
   // Attach single shared MediaStream whenever stream or <video> element updates
   useEffect(() => {
@@ -156,39 +148,20 @@ export default function InterviewPage() {
     return media.attachVideoElement(videoRef.current);
   }, [media, media.stream, phase, mode, hideSelfView]);
 
-  // Warmup Whisper + Vosk on setup mount
-  const triggerWarmup = () => {
-    setWarmup((w) => ({ ...w, status: "loading", error: null }));
-    warmupInterview()
-      .then((st) => setWarmup(st))
-      .catch((err) => setWarmup({ status: "error", error: extractApiError(err).message }));
-  };
-
   useEffect(() => {
     searchRoles("")
       .then((list) => setTracks((list || []).filter((r) => r.kind === "track")))
       .catch(() => {});
     listInterviewSessions().then(setSessions).catch(() => {});
-    triggerWarmup();
     return () => {
       if (frameTimerRef.current) clearInterval(frameTimerRef.current);
       if (ansTimerRef.current) clearInterval(ansTimerRef.current);
       if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
       if (autoSendTimerRef.current) clearInterval(autoSendTimerRef.current);
-      workletCtxRef.current?.close().catch(() => {});
+      speech.reset();
       socketRef.current?.disconnect();
     };
-  }, []);
-
-  useEffect(() => {
-    if (warmup.status !== "loading") return undefined;
-    const t = setInterval(() => {
-      warmupInterview()
-        .then((st) => setWarmup(st))
-        .catch(() => {});
-    }, 1500);
-    return () => clearInterval(t);
-  }, [warmup.status]);
+  }, [speech.reset]);
 
   useEffect(() => {
     if (phase === "setup" && mode !== "text_only" && !media.stream) {
@@ -197,92 +170,39 @@ export default function InterviewPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, phase]);
 
-  const stopAudioCapture = async () => {
+  const stopAudioCapture = () => {
     if (ansTimerRef.current) clearInterval(ansTimerRef.current);
     if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
-    try {
-      workletNodeRef.current?.disconnect();
-      await workletCtxRef.current?.close();
-    } catch {
-      // ignore
-    }
-    workletNodeRef.current = null;
-    workletCtxRef.current = null;
-    socketRef.current?.emit("audio_end", {});
+    speech.stop();
   };
 
-  const beginListening = async (qObj, sid) => {
+  const beginListening = (qObj, sid) => {
     setError(null);
-    setLiveCaption({ finalText: "", partialText: "" });
-    liveTextRef.current = "";
-    setSttNotice("");
+    speech.reset();
+    speechFinalRef.current = "";
     setTranscript("");
     setElapsedSec(0);
+    setAutoSendSec(null);
     dispatch({ type: "START_LISTENING" });
 
-    if (mode === "text_only" || !media.stream) return;
+    if (mode === "text_only" || !speech.supported) return;
 
     playTurnTone();
-    pcmChunksRef.current = [];
-    silenceDetRef.current = createSilenceDetector({ calibrationMs: 1000, silenceMs: SILENCE_STOP_MS });
+    speech.start();
 
-    socketRef.current?.emit("audio_start", { session_id: sid, question_id: qObj.id, sample_rate: 16000 });
-
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      workletCtxRef.current = ctx;
-      await ctx.audioWorklet.addModule("/pcm-processor.js");
-      const audioOnly = new MediaStream(media.stream.getAudioTracks());
-      const src = ctx.createMediaStreamSource(audioOnly);
-      const node = new AudioWorkletNode(ctx, "pcm16-processor");
-      workletNodeRef.current = node;
-
-      let heardSpeech = false;
-      node.port.onmessage = (ev) => {
-        const { pcm, rms } = ev.data || {};
-        if (!pcm) return;
-        const int16 = new Int16Array(pcm);
-        pcmChunksRef.current.push(int16);
-        socketRef.current?.emit("audio_chunk", { pcm });
-
-        const vad = silenceDetRef.current?.push(rms, Date.now());
-        if (vad?.speechStarted) {
-          heardSpeech = true;
-          if (nudgeTimerRef.current) {
-            clearTimeout(nudgeTimerRef.current);
-            nudgeTimerRef.current = null;
-          }
-        }
-        if (vad?.shouldAutoStop) {
+    ansTimerRef.current = setInterval(() => {
+      setElapsedSec((prev) => {
+        if (prev + 1 >= MAX_ANSWER_SECONDS) {
           handleStopListening(qObj, sid);
+          return MAX_ANSWER_SECONDS;
         }
-      };
-
-      src.connect(node);
-      node.connect(ctx.destination);
-
-      nudgeTimerRef.current = setTimeout(() => {
-        if (!heardSpeech) {
-          voice.speak("Take your time, whenever you're ready.");
-        }
-      }, 15000);
-
-      ansTimerRef.current = setInterval(() => {
-        setElapsedSec((prev) => {
-          if (prev + 1 >= MAX_ANSWER_SECONDS) {
-            handleStopListening(qObj, sid);
-            return MAX_ANSWER_SECONDS;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    } catch (err) {
-      setError({ code: "AUDIO_CAPTURE_ERROR", message: `AudioWorklet failed: ${err?.message}. You can type your answer below.` });
-    }
+        return prev + 1;
+      });
+    }, 1000);
   };
 
   const askAndListen = (qObj, sid) => {
+    speech.reset();
     setQuestion(qObj);
     setFeedback(null);
     dispatch({ type: "ASK_QUESTION" });
@@ -291,60 +211,16 @@ export default function InterviewPage() {
     });
   };
 
-  const handleStopListening = async (qObj = question, sid = sessionId) => {
+  const handleStopListening = async () => {
     dispatch({ type: "FINISH_ANSWER" });
-    await stopAudioCapture();
-
-    const chunks = pcmChunksRef.current;
-    if (!chunks.length) {
-      dispatch({ type: "ENTER_REVIEW" });
-      return;
+    stopAudioCapture();
+    await new Promise((r) => setTimeout(r, 250));
+    const captured = (speechFinalRef.current || "").trim();
+    if (captured) {
+      setTranscript(captured);
     }
-
-    dispatch({ type: "START_TRANSCRIBING" });
-    const trimmedChunks = trimSilenceChunks(chunks);
-    const wavBlob = encodeWavFromInt16Chunks(trimmedChunks, 16000);
-    voice.speak("Got it, let me review that.");
-    let provisionalShown = false;
-    let isLowConf = false;
-    setLowConfidenceTranscript(false);
-    setSttEngineLabel("");
-    const slowTimer = setTimeout(() => {
-      provisionalShown = true;
-      setSttNotice("Still transcribing...");
-      if (liveTextRef.current) {
-        setTranscript(liveTextRef.current);
-      }
-    }, 6000);
-    try {
-      const res = await transcribeAudio(sid, qObj.id, wavBlob, liveTextRef.current);
-      clearTimeout(slowTimer);
-      setTranscript(res.transcript || liveTextRef.current);
-      setSttEngineLabel(res.stt_engine_label || (res.stt_engine === "vosk" ? "Vosk (backup, less accurate)" : "Whisper base.en"));
-      isLowConf = Boolean(res.low_confidence_transcript || res.stt_engine === "vosk");
-      setLowConfidenceTranscript(isLowConf);
-      if (isLowConf) {
-        setSttNotice(res.notice || "Low-confidence transcript (backup engine used). Please review, edit, or record again.");
-      } else if (provisionalShown) {
-        setSttNotice("");
-      }
-    } catch (err) {
-      clearTimeout(slowTimer);
-      const apiErr = extractApiError(err);
-      if (liveTextRef.current) {
-        isLowConf = true;
-        setLowConfidenceTranscript(true);
-        setSttEngineLabel("Vosk (backup, less accurate)");
-        setTranscript(liveTextRef.current);
-        setSttNotice(`Whisper unavailable (${apiErr.code}); kept live Vosk caption. Please review or record again.`);
-      } else {
-        setError(apiErr);
-      }
-    } finally {
-      clearTimeout(slowTimer);
-      dispatch({ type: "ENTER_REVIEW" });
-      setAutoSendSec(isLowConf ? null : 8);
-    }
+    dispatch({ type: "ENTER_REVIEW" });
+    setAutoSendSec(captured ? 8 : null);
   };
 
   // 8-second auto-send countdown in review phase (cancels on edit or pause)
@@ -377,18 +253,10 @@ export default function InterviewPage() {
       setQuestionSource(data.question_source || "llm");
       dispatch({ type: "START_SESSION" });
 
-      if (mode !== "text_only") {
+      if (mode === "video_audio") {
         const token = getToken();
         const sock = io(`${API_URL}/interview`, { auth: { token }, transports: ["websocket", "polling"] });
         socketRef.current = sock;
-        sock.on("caption", (ev) => {
-          if (!ev?.text) return;
-          liveTextRef.current = ev.text;
-          setLiveCaption({
-            finalText: ev.is_final ? ev.text : liveCaption.finalText,
-            partialText: ev.is_final ? "" : ev.text,
-          });
-        });
         sock.on("emotion", (ev) => {
           if (!ev?.face) {
             setLiveEmotion((prev) => ({ ...prev, face: false, analysed: true }));
@@ -513,22 +381,6 @@ export default function InterviewPage() {
             </button>
           </div>
 
-          {/* Speech engine warm-up banner */}
-          {warmup.status === "loading" && (
-            <div className="mt-4 flex items-center gap-2 rounded-[10px] border border-primary-bright/30 bg-primary-bright/10 px-4 py-2.5 font-mono text-xs text-primary-bright">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              Preparing speech engine (Whisper + offline Vosk)...
-            </div>
-          )}
-          {warmup.status === "error" && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-danger/40 bg-danger/10 px-4 py-2.5 text-xs text-danger">
-              <span>Speech engine error: {warmup.error}</span>
-              <button type="button" onClick={triggerWarmup} className="rounded border border-danger/50 px-2.5 py-1 font-mono">
-                Retry
-              </button>
-            </div>
-          )}
-
           {!profile?.consent_camera_mic && mode !== "text_only" && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-warn/40 bg-warn/10 p-3 text-xs text-text">
               <span>Camera/mic consent is off in your profile. Enable it or use Text only mode.</span>
@@ -538,7 +390,7 @@ export default function InterviewPage() {
 
           {error && (
             <div className="mt-4 rounded-[10px] border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-              <span className="font-mono text-xs">[{error.code}]</span> {error.message}
+              {error.message}
             </div>
           )}
 
@@ -634,12 +486,11 @@ export default function InterviewPage() {
                 <p className="mb-1 flex items-center gap-1.5 font-mono text-primary-bright">
                   <ShieldCheck className="h-4 w-4" /> Privacy guarantee
                 </p>
-                Video frames are analyzed in memory for advisory composure and never saved. Live captions are made by an offline model on the server without saving audio, and the final audio file is deleted right after transcription. Only question and transcript text go to the AI judge.
+                Video frames are analyzed in memory for advisory composure and never saved. Voice answers use your browser&apos;s built-in speech recognition (audio may be processed by your browser vendor, never uploaded to our server). Only question and transcript text go to the AI judge.
               </div>
 
               <button
                 type="button"
-                disabled={mode !== "text_only" && warmup.status === "loading"}
                 onClick={handleStart}
                 className="inline-flex items-center gap-2 rounded-[10px] bg-gradient-to-r from-primary to-primary-bright px-5 py-2.5 font-mono text-xs text-bg transition hover:opacity-90 disabled:opacity-50"
               >
@@ -890,13 +741,19 @@ export default function InterviewPage() {
             {/* Live Captions Box */}
             {mode !== "text_only" && (
               <div className="mt-4 max-h-28 overflow-y-auto rounded-[10px] border border-[var(--border)] bg-bg/80 p-3 text-sm">
-                <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted">
-                  {phase === "transcribing" ? "Polishing transcript with Whisper..." : "Live Captions (offline Vosk)"}
-                </p>
-                {liveCaption.finalText || liveCaption.partialText ? (
+                <h4 className="mb-1 font-mono text-[10px] uppercase tracking-wider text-muted">
+                  Live captions
+                </h4>
+                {!speech.supported ? (
+                  <p className="text-xs text-muted">
+                    Voice answers work in Chrome or Edge. You can type your answer here.
+                  </p>
+                ) : speech.error ? (
+                  <p className="text-xs text-warn">{speech.error}</p>
+                ) : speech.finalText || speech.interimText ? (
                   <p>
-                    <span className="text-text">{liveCaption.finalText} </span>
-                    <span className="text-muted">{liveCaption.partialText}</span>
+                    <span className="text-text">{speech.finalText} </span>
+                    <em className="text-muted">{speech.interimText}</em>
                   </p>
                 ) : (
                   <p className="text-xs text-muted">
@@ -906,7 +763,7 @@ export default function InterviewPage() {
               </div>
             )}
 
-            {phase === "listening" && mode !== "text_only" && (
+            {phase === "listening" && mode !== "text_only" && speech.supported && !speech.error && (
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -915,29 +772,14 @@ export default function InterviewPage() {
                 >
                   <Square className="h-3.5 w-3.5" /> Stop Answering
                 </button>
-                <button
-                  type="button"
-                  onClick={() => silenceDetRef.current?.extend()}
-                  className="rounded-[10px] border border-[var(--border)] bg-surface-2 px-3 py-2 font-mono text-xs text-muted hover:text-text"
-                >
-                  I&apos;m still thinking (+4s)
-                </button>
               </div>
             )}
 
-            {(phase === "review" || mode === "text_only") && !feedback && (
+            {(phase === "review" || mode === "text_only" || !speech.supported || Boolean(speech.error)) && !feedback && (
               <div className="mt-5">
-                {sttNotice && <p className="mb-2 font-mono text-xs text-warn">{sttNotice}</p>}
                 <label className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted">
-                  <span>
-                    Final Transcript{" "}
-                    {sttEngineLabel && (
-                      <span className="ml-2 rounded border border-[var(--border)] bg-bg px-2 py-0.5 text-[10px] text-primary-bright">
-                        {sttEngineLabel}
-                      </span>
-                    )}
-                  </span>
-                  <span>Fix any words the speech recognition got wrong</span>
+                  <span>Final Transcript</span>
+                  <span>Review or edit your answer before sending</span>
                 </label>
                 <textarea
                   rows={4}
@@ -950,16 +792,16 @@ export default function InterviewPage() {
                   className="w-full rounded-[10px] p-3 text-sm"
                 />
                 <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
-                  {lowConfidenceTranscript && mode !== "text_only" && (
+                  {mode !== "text_only" && speech.supported && !speech.error && (
                     <button
                       type="button"
                       onClick={() => beginListening(question, sessionId)}
-                      className="rounded-[10px] border border-warn/50 bg-warn/10 px-4 py-2 font-mono text-xs text-warn"
+                      className="rounded-[10px] border border-[var(--border)] bg-surface-2 px-4 py-2 font-mono text-xs text-text"
                     >
                       Record again
                     </button>
                   )}
-                  {autoSendSec !== null && !lowConfidenceTranscript && (
+                  {autoSendSec !== null && transcript.trim() && (
                     <span className="font-mono text-xs text-muted">Auto-sending in {autoSendSec}s (type to cancel)</span>
                   )}
                   <button
